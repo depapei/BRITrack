@@ -1,22 +1,23 @@
-import { IronSessionOptions, getIronSession } from "iron-session";
+import { IronSessionOptions } from "iron-session";
 import { cookies } from "next/headers";
+import { getIronSession } from "iron-session";
+
 
 export type SessionUser = {
   id: number;
   name: string;
   email: string;
-  role: string;
+  role: "ADMIN" | "LEADER" | "MEMBER";
 };
+export type SessionData = { user?: SessionUser };
 
 export const sessionOptions: IronSessionOptions = {
-  password: process.env.SESSION_SECRET || "super-secret-password-change-this",
   cookieName: "britrack_session",
-  cookieOptions: {
-    secure: process.env.NODE_ENV === "production",
-  },
+  password: process.env.SESSION_PASSWORD!,
+  cookieOptions: { secure: process.env.NODE_ENV === "production" },
 };
 
 export async function getSession() {
-  const session = await getIronSession<SessionUser>(cookies(), sessionOptions);
-  return session;
+  // @ts-expect-error iron-session app router
+  return await getIronSession<SessionData>(cookies(), sessionOptions);
 }

@@ -1,33 +1,25 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import db from "@/lib/db";
+import { registerSchema } from "@/lib/validators";
 
 export async function POST(req: Request) {
-  const { name, email, password } = await req.json();
-
-  if (!name || !email || !password) {
+  const body = await req.json();
+  const parsed = registerSchema.safeParse(body);
+  if (!parsed.success)
     return NextResponse.json(
-      { error: "Semua field wajib diisi" },
+      { error: parsed.error.flatten() },
       { status: 400 }
     );
+
+  const { name, email, password, role } = parsed.data;
+  try {
+    const hashed = await bcrypt.hash(password, 10);
+    db.prepare(
+      "INSERT INTO users (name,email,password,role) VALUES (?,?,?,?)"
+    ).run(name, email, hashed, role || "MEMBER");
+    return NextResponse.json({ ok: true });
+  } catch (e: any) {
+    return NextResponse.json({ error: e.message }, { status: 400 });
   }
-
-  // Cek apakah email sudah terdaftar
-  const existing = db.prepare("SELECT * FROM users WHERE email=?").get(email);
-  if (existing) {
-    return NextResponse.json(
-      { error: "Email sudah digunakan" },
-      { status: 409 }
-    );
-  }
-
-  // Hash password
-  const hashedPassword = await bcrypt.hash(password, 10);
-
-  // Simpan ke DB (default role = member)
-  db.prepare(
-    "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, 'MEMBER')"
-  ).run(name, email, hashedPassword);
-
-  return NextResponse.json({ ok: true, message: "Registrasi berhasil" });
 }
