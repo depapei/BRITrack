@@ -1,5 +1,5 @@
 import "./globals.css";
-import NavbarWrapper from "@/components/NavbarrWrapper";
+import NavbarWrapper from "@/components/SidebarWrapper";
 import { ensureAdmin } from "@/lib/seed";
 
 export const metadata = { title: "Britrack" };

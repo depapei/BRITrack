@@ -1,14 +1,21 @@
-// components/sidebar.tsx
 "use client";
 
-import { Home, Calendar, ClipboardList, PieChart, PlusSquare, Settings, LogOut } from "lucide-react";
+import {
+  Home,
+  Calendar,
+  ClipboardList,
+  PieChart,
+  PlusSquare,
+  Settings,
+  LogOut,
+} from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 
 const menuItems = [
   { name: "Dashboard", icon: Home, href: "/dashboard" },
-  { name: "Calendar", icon: Calendar, href: "/gantt" },
+  { name: "Calendar", icon: Calendar, href: "/calendar" },
   { name: "Project Overview", icon: ClipboardList, href: "/projects" },
   { name: "Report", icon: PieChart, href: "/report" },
   { name: "New Task", icon: PlusSquare, href: "/task/new" },
@@ -16,8 +23,10 @@ const menuItems = [
 
 export default function Sidebar() {
   const router = useRouter();
+  const currentPath = usePathname();
+
   async function logout() {
-    await fetch("/api/auth/logout",{ method:"POST" });
+    await fetch("/api/auth/logout", { method: "POST" });
     router.push("/");
   }
 
@@ -33,7 +42,7 @@ export default function Sidebar() {
               href={item.href}
               className={cn(
                 "p-2 rounded-md text-white hover:bg-[#243055] transition-colors",
-                item.name === "Report" ? "text-orange-400" : "text-white"
+                item.href === currentPath ? "text-orange-400" : "text-white"
               )}
             >
               <Icon size={22} />
@@ -46,11 +55,22 @@ export default function Sidebar() {
       <div className="flex flex-col items-center space-y-6">
         <Link
           href="/settings"
-          className="p-2 rounded-md text-white hover:bg-[#243055] transition-colors"
+          className={cn(
+            "p-2 rounded-md text-white hover:bg-[#243055] transition-colors",
+            currentPath === "/settings" ? "text-orange-400" : "text-white"
+          )}
         >
           <Settings size={22} />
         </Link>
-        <button onClick={logout} className="p-2 rounded-md text-white hover:bg-[#243055] transition-colors"><LogOut size={22} /></button>
+        <Link
+          href="/logout"
+          onClick={logout}
+          className={cn(
+            "p-2 rounded-md text-white hover:bg-[#243055] transition-colors"
+          )}
+        >
+          <LogOut size={22} />
+        </Link>
       </div>
     </aside>
   );

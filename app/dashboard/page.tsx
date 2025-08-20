@@ -1,14 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { FolderIcon } from "@heroicons/react/24/outline";
 import ProjectForm from "@/components/ProjectForm";
 import TaskForm from "@/components/TaskForm";
-import StatusBadge from "@/components/StatusBadge";
-
 
 export default function Dashboard() {
   const [projects, setProjects] = useState<any[]>([]);
   const [tasks, setTasks] = useState<any[]>([]);
   const [notifs, setNotifs] = useState<any[]>([]);
+  const [currentDate, setCurrentDate] = useState(new Date());
 
   const load = async () => {
     setProjects(await (await fetch("/api/projects")).json());
@@ -20,8 +21,6 @@ export default function Dashboard() {
     load();
   }, []);
 
-  const total = tasks.length;
-  const done = tasks.filter((t: any) => t.status === "DONE").length;
   const urgent = tasks.filter((t: any) => t.status !== "DONE").slice(0, 3);
 
   async function sendAll() {
@@ -29,223 +28,233 @@ export default function Dashboard() {
     if (r.ok) load();
   }
 
+  /** ======================
+   * Kalender (biarin versi lo)
+   =======================*/
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+  const today = new Date();
+
+  const daysOfWeek = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDayIndex = new Date(year, month, 1).getDay();
+
+  const dates: (number | null)[] = [];
+  for (let i = 0; i < firstDayIndex; i++) dates.push(null);
+  for (let i = 1; i <= daysInMonth; i++) dates.push(i);
+
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      {/* Sidebar */}
-
-      {/* Main content */}
-      <main className="flex-1 p-8 space-y-8">
-        {/* Header */}
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold">Welcome, Juliana!</h1>
-            <p className="text-gray-500">Here is your agenda for today</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <input
-              type="text"
-              placeholder="Search"
-              className="px-4 py-2 rounded-lg border text-sm"
-            />
-            <img
-              src="https://i.pravatar.cc/100"
-              alt="User"
-              className="w-10 h-10 rounded-full object-cover"
-            />
-          </div>
+    <div className="min-h-screen bg-gray-50 p-8 space-y-8">
+      {/* Header */}
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold">Welcome, Juliana!</h1>
+          <p className="text-gray-500">Here is your agenda for today</p>
         </div>
-
-        {/* Top grid: Calendar + Urgent tasks + Project directory */}
-        <div className="grid lg:grid-cols-3 gap-6">
-          {/* Calendar */}
-          <div className="bg-white p-5 rounded-xl shadow">
-            <h3 className="font-semibold mb-4">April 2025</h3>
-            <div className="grid grid-cols-7 gap-2 text-center text-sm">
-              {["S", "M", "T", "W", "T", "F", "S"].map((d) => (
-                <div key={d} className="font-semibold text-gray-500">
-                  {d}
-                </div>
-              ))}
-              {Array.from({ length: 30 }, (_, i) => (
-                <div
-                  key={i}
-                  className={`py-2 rounded-lg ${
-                    i + 1 === new Date().getDate()
-                      ? "bg-blue-600 text-white font-bold"
-                      : "text-gray-700"
-                  }`}
-                >
-                  {i + 1}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Urgent tasks */}
-          <div className="bg-white p-5 rounded-xl shadow">
-            <h3 className="font-semibold mb-4">Urgent tasks</h3>
-            <ul className="space-y-3">
-              {urgent.map((t) => (
-                <li
-                  key={t.id}
-                  className="flex justify-between items-center border-b pb-2"
-                >
-                  <span>{t.title}</span>
-                  <span className="text-pink-500 text-xs font-medium">
-                    {t.due_date}
-                  </span>
-                </li>
-              ))}
-              {urgent.length === 0 && (
-                <p className="text-gray-400 text-sm">No urgent tasks 🎉</p>
-              )}
-            </ul>
-          </div>
-
-          {/* Project directory */}
-          <div className="bg-white p-5 rounded-xl shadow">
-            <h3 className="font-semibold mb-4">Project directory</h3>
-            <ul className="space-y-3">
-              {projects.map((p) => (
-                <li
-                  key={p.id}
-                  className="flex justify-between items-center border-b pb-2"
-                >
-                  <span>{p.name}</span>
-                  <div className="flex -space-x-2">
-                    <img
-                      src="https://i.pravatar.cc/30?img=1"
-                      className="w-6 h-6 rounded-full border"
-                    />
-                    <img
-                      src="https://i.pravatar.cc/30?img=2"
-                      className="w-6 h-6 rounded-full border"
-                    />
-                  </div>
-                </li>
-              ))}
-              {projects.length === 0 && (
-                <p className="text-gray-400 text-sm">Belum ada proyek</p>
-              )}
-            </ul>
-          </div>
+        <div className="flex items-center gap-3">
+          <input
+            type="text"
+            placeholder="Search"
+            className="px-4 py-2 rounded-lg border text-sm"
+          />
+          <img
+            src="https://i.pravatar.cc/100"
+            alt="User"
+            className="w-10 h-10 rounded-full object-cover"
+          />
         </div>
+      </div>
 
-        {/* Bottom grid: Comments + Team + Stats */}
-        <div className="grid md:grid-cols-3 gap-6">
-          {/* Notifications as new comments */}
-          <div className="bg-white p-5 rounded-xl shadow">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-semibold">New comments</h3>
-              <button
-                onClick={sendAll}
-                className="text-xs px-3 py-1 bg-blue-600 text-white rounded-lg"
+      {/* Row 1: Calendar + Urgent tasks */}
+      <div className="grid lg:grid-cols-2 gap-6">
+        {/* Calendar */}
+        <div className="bg-white p-5 rounded-xl shadow">
+          <h3 className="font-semibold mb-4">
+            {currentDate.toLocaleString("en-US", {
+              month: "long",
+              year: "numeric",
+            })}
+          </h3>
+          <div className="grid grid-cols-7 gap-2 text-center text-sm">
+            {daysOfWeek.map((d, index) => (
+              <div key={index} className="font-semibold text-gray-500">
+                {d}
+              </div>
+            ))}
+            {dates.map((date, i) => (
+              <div
+                key={i}
+                className={`py-2 rounded-full ${
+                  date === today.getDate() &&
+                  month === today.getMonth() &&
+                  year === today.getFullYear()
+                    ? "bg-orange-500 text-white font-bold"
+                    : date
+                    ? "text-gray-700"
+                    : "text-transparent"
+                }`}
               >
-                Kirim Semua
-              </button>
-            </div>
-            <ul className="space-y-3">
-              {notifs.map((n) => (
-                <li key={n.id} className="text-sm border-b pb-2">
-                  <p className="font-medium">{n.message}</p>
-                  <p className="text-gray-500 text-xs">
-                    {n.task_title} – {n.project_name}
-                  </p>
-                </li>
-              ))}
-              {notifs.length === 0 && (
-                <p className="text-gray-400 text-sm">Tidak ada notifikasi</p>
-              )}
-            </ul>
+                {date || ""}
+              </div>
+            ))}
           </div>
+        </div>
 
-          {/* Team directory */}
-          <div className="bg-white p-5 rounded-xl shadow">
-            <h3 className="font-semibold mb-4">Team directory</h3>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex items-center gap-3">
-                <img
-                  src="https://i.pravatar.cc/50?img=4"
-                  className="w-10 h-10 rounded-full"
-                />
-                <div>
-                  <p className="font-medium text-sm">Dana R.</p>
-                  <p className="text-xs text-gray-500">Project Manager</p>
+        {/* Urgent tasks */}
+        <div className="bg-white p-5 rounded-xl shadow">
+          <h3 className="font-semibold mb-4">Urgent tasks</h3>
+          <ul className="space-y-3">
+            {urgent.map((t) => (
+              <li
+                key={t.id}
+                className="flex justify-between items-center border-b pb-2"
+              >
+                <div className="flex items-center gap-3">
+                  <input type="checkbox" className="w-4 h-4" />
+                  <span>{t.title}</span>
                 </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <img
-                  src="https://i.pravatar.cc/50?img=5"
-                  className="w-10 h-10 rounded-full"
-                />
-                <div>
-                  <p className="font-medium text-sm">Elon S.</p>
-                  <p className="text-xs text-gray-500">Key Account</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <img
-                  src="https://i.pravatar.cc/50?img=6"
-                  className="w-10 h-10 rounded-full"
-                />
-                <div>
-                  <p className="font-medium text-sm">Nancy W.</p>
-                  <p className="text-xs text-gray-500">Account Manager</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <img
-                  src="https://i.pravatar.cc/50?img=7"
-                  className="w-10 h-10 rounded-full"
-                />
-                <div>
-                  <p className="font-medium text-sm">James M.</p>
-                  <p className="text-xs text-gray-500">Digital Manager</p>
-                </div>
-              </div>
-            </div>
-          </div>
+                <span className="text-pink-500 text-xs font-medium">
+                  • Today
+                </span>
+              </li>
+            ))}
+            {urgent.length === 0 && (
+              <p className="text-gray-400 text-sm">No urgent tasks</p>
+            )}
+          </ul>
+        </div>
+      </div>
 
-          {/* Stats */}
-          <div className="bg-white p-5 rounded-xl shadow">
-            <h3 className="font-semibold mb-4">Progress</h3>
-            <div className="space-y-4">
-              <div>
-                <p className="text-sm text-gray-500">Total Tugas</p>
-                <p className="font-bold text-lg">{total}</p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-500">Selesai</p>
-                <p className="font-bold text-lg">{done}</p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-500">Progress</p>
-                <div className="w-full bg-gray-200 rounded-full h-3 mt-1">
-                  <div
-                    className="bg-emerald-500 h-3 rounded-full"
-                    style={{ width: `${total ? (done / total) * 100 : 0}%` }}
+      {/* Row 2: Project dir + Comments + Team */}
+      <div className="grid lg:grid-cols-3 gap-6">
+        {/* Project directory */}
+        <div className="bg-white p-5 rounded-xl shadow">
+          <h3 className="font-semibold mb-4">Project directory</h3>
+          <ul className="space-y-3">
+            {projects.map((p) => (
+              <li
+                key={p.id}
+                className="flex justify-between items-center border-b pb-2"
+              >
+                <div className="flex items-center gap-2">
+                  <FolderIcon className="w-5 h-5 text-gray-400" />
+                  <span>{p.name}</span>
+                </div>
+                <div className="flex -space-x-2">
+                  <img
+                    src="https://i.pravatar.cc/30?img=1"
+                    className="w-6 h-6 rounded-full border"
+                  />
+                  <img
+                    src="https://i.pravatar.cc/30?img=2"
+                    className="w-6 h-6 rounded-full border"
                   />
                 </div>
-                <p className="text-xs mt-1 text-gray-500">
-                  {total ? Math.round((done / total) * 100) : 0}%
-                </p>
-              </div>
+              </li>
+            ))}
+            <button className="w-full border rounded-lg py-2 text-sm text-gray-600 mt-2">
+              + Add more
+            </button>
+          </ul>
+        </div>
+
+        {/* New comments */}
+        <div className="bg-white p-5 rounded-xl shadow flex flex-col justify-between">
+          <h3 className="font-semibold mb-4">New comments</h3>
+          <ul className="space-y-3">
+            {notifs.map((n) => (
+              <li
+                key={n.id}
+                className="flex justify-between items-center bg-gray-50 p-3 rounded-lg"
+              >
+                <div className="flex items-center gap-3">
+                  <img
+                    src="https://i.pravatar.cc/40"
+                    className="w-8 h-8 rounded-full"
+                  />
+                  <div>
+                    <p className="text-sm font-medium">{n.message}</p>
+                    <p className="text-xs text-gray-500">{n.project_name}</p>
+                  </div>
+                </div>
+                <ChevronRight size={16} className="text-gray-400" />
+              </li>
+            ))}
+            {notifs.length === 0 && (
+              <p className="text-gray-400 text-sm">No comments yet</p>
+            )}
+          </ul>
+
+          {/* Tags section */}
+          <div className="flex gap-2 mt-4 flex-wrap">
+            <span className="px-3 py-1 text-xs rounded-lg bg-purple-100 text-purple-600">
+              #Research Survey design
+            </span>
+            <span className="px-3 py-1 text-xs rounded-lg bg-green-100 text-green-600">
+              #Strategy SWOT analysis
+            </span>
+            <span className="px-3 py-1 text-xs rounded-lg bg-yellow-100 text-yellow-600">
+              #Operations Structure design
+            </span>
+          </div>
+        </div>
+        {/* Team directory */}
+        <div className="bg-white p-5 rounded-xl shadow">
+          <h3 className="font-semibold mb-4">Team directory</h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="text-center bg-gray-50 p-3 rounded-lg">
+              <img
+                src="https://i.pravatar.cc/60?img=4"
+                className="w-12 h-12 rounded-full mx-auto"
+              />
+              <p className="font-medium text-sm mt-2">Dana R.</p>
+              <p className="text-xs text-gray-500">Project Manager</p>
+            </div>
+            <div className="text-center bg-gray-50 p-3 rounded-lg">
+              <img
+                src="https://i.pravatar.cc/60?img=5"
+                className="w-12 h-12 rounded-full mx-auto"
+              />
+              <p className="font-medium text-sm mt-2">Elon S.</p>
+              <p className="text-xs text-gray-500">Key Account Plann.</p>
+            </div>
+            <div className="text-center bg-gray-50 p-3 rounded-lg">
+              <img
+                src="https://i.pravatar.cc/60?img=6"
+                className="w-12 h-12 rounded-full mx-auto"
+              />
+              <p className="font-medium text-sm mt-2">Nancy W.</p>
+              <p className="text-xs text-gray-500">Account Manager</p>
+            </div>
+            <div className="text-center bg-gray-50 p-3 rounded-lg">
+              <img
+                src="https://i.pravatar.cc/60?img=7"
+                className="w-12 h-12 rounded-full mx-auto"
+              />
+              <p className="font-medium text-sm mt-2">James M.</p>
+              <p className="text-xs text-gray-500">Digital Manager</p>
             </div>
           </div>
         </div>
-
-        {/* Forms Section */}
+        {/* Forms Section{" "}
         <div className="grid md:grid-cols-2 gap-6">
+          {" "}
           <div className="bg-white p-5 rounded-xl shadow">
-            <h3 className="font-semibold text-gray-800 mb-3">Tambah Proyek</h3>
-            <ProjectForm onCreated={load} />
-          </div>
+            {" "}
+            <h3 className="font-semibold text-gray-800 mb-3">
+              Tambah Proyek
+            </h3>{" "}
+            <ProjectForm onCreated={load} />{" "}
+          </div>{" "}
           <div className="bg-white p-5 rounded-xl shadow">
-            <h3 className="font-semibold text-gray-800 mb-3">Tambah Tugas</h3>
-            <TaskForm onCreated={load} />
-          </div>
-        </div>
-      </main>
+            {" "}
+            <h3 className="font-semibold text-gray-800 mb-3">
+              Tambah Tugas
+            </h3>{" "}
+            <TaskForm onCreated={load} />{" "}
+          </div>{" "}
+        </div> */}
+      </div>
     </div>
   );
 }
