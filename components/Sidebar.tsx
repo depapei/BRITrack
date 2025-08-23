@@ -18,7 +18,7 @@ const menuItems = [
   { name: "Calendar", icon: Calendar, href: "/calendar" },
   { name: "Project Overview", icon: ClipboardList, href: "/projects" },
   { name: "Report", icon: PieChart, href: "/report" },
-  { name: "New Task", icon: PlusSquare, href: "/task/new" },
+  { name: "New Task", icon: PlusSquare, href: "/createevents" },
 ];
 
 export default function Sidebar() {

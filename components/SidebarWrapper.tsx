@@ -1,4 +1,3 @@
-
 "use client";
 
 import { usePathname } from "next/navigation";
@@ -9,9 +8,13 @@ export default function SidebarWrapper() {
 
   // Sidebar hanya tampil di /dashboard dan /gantt
   const showSidebar =
-    pathname.startsWith("/dashboard") || pathname.startsWith("/calendar") ||
-    pathname.startsWith("/projects") || pathname.startsWith("/report");
-
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/calendar") ||
+    pathname.startsWith("/projects") ||
+    pathname.startsWith("/report") ||
+    pathname.startsWith("/task") ||
+    pathname.startsWith("/createevents") ||
+    pathname.startsWith("/createprojects");
   if (!showSidebar) return null;
 
   return <Sidebar />;

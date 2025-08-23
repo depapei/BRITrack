@@ -38,17 +38,43 @@ export default function CalendarPage() {
   const requestRef = useRef<number | null>(null);
 
   // Fetch events
-  useEffect(() => {
-    fetch("/api/events")
-      .then((r) => r.json())
-      .then((data: Event[]) => setEvents(data));
-  }, []);
+  // Fetch events
+   async function fetchTasks() {
+     const res = await fetch("/api/tasks", { cache: "no-store" });
+     const data = await res.json();
+     const mapped = data.map((t: any) => ({
+       id: t.id,
+       title: `${t.title} (${t.project_name})`,
+       start: t.start_date,
+       end: t.due_date,
+       color:
+         t.status === "TODO"
+           ? "#d1d5db"
+           : t.status === "IN_PROGRESS"
+           ? "#3b82f6"
+           : "#22c55e",
+     }));
+     setEvents(mapped);
+   }
+
+   // 🔥 jalankan fetch pertama kali + auto refresh tiap 10 detik
+   useEffect(() => {
+     fetchTasks();
+     const interval = setInterval(fetchTasks, 10000);
+     return () => clearInterval(interval);
+   }, []);
 
   const jakartaNow = useMemo(() => toZonedTime(currentDate, TZ), [currentDate]);
   const headerDate = formatInTimeZone(jakartaNow, TZ, "MMMM yyyy");
 
-  const weekStart = useMemo(() => startOfWeek(jakartaNow, { weekStartsOn: 1 }), [jakartaNow]);
-  const weekDays = useMemo(() => Array.from({ length: 5 }, (_, i) => addDays(weekStart, i)), [weekStart]);
+  const weekStart = useMemo(
+    () => startOfWeek(jakartaNow, { weekStartsOn: 1 }),
+    [jakartaNow]
+  );
+  const weekDays = useMemo(
+    () => Array.from({ length: 5 }, (_, i) => addDays(weekStart, i)),
+    [weekStart]
+  );
 
   const monthDays = useMemo(
     () =>
@@ -82,11 +108,18 @@ export default function CalendarPage() {
     const dayEndJakarta = new Date(day);
     dayEndJakarta.setHours(HOUR_END, 0, 0, 0);
 
-    const clampedStart = startJakarta < dayStartJakarta ? dayStartJakarta : startJakarta;
+    const clampedStart =
+      startJakarta < dayStartJakarta ? dayStartJakarta : startJakarta;
     const clampedEnd = endJakarta > dayEndJakarta ? dayEndJakarta : endJakarta;
 
-    const minutesFromGridTop = Math.max(0, differenceInMinutes(clampedStart, dayStartJakarta));
-    const durationMinutes = Math.max(15, differenceInMinutes(clampedEnd, clampedStart));
+    const minutesFromGridTop = Math.max(
+      0,
+      differenceInMinutes(clampedStart, dayStartJakarta)
+    );
+    const durationMinutes = Math.max(
+      15,
+      differenceInMinutes(clampedEnd, clampedStart)
+    );
 
     return {
       top: minutesFromGridTop * MINUTE_PX,
@@ -126,13 +159,22 @@ export default function CalendarPage() {
         <div className="flex items-center gap-6">
           {/* Navigation */}
           <div className="flex gap-2">
-            <button onClick={handlePrev} className="px-3 py-1.5 bg-gray-100 rounded-lg hover:bg-gray-200">
+            <button
+              onClick={handlePrev}
+              className="px-3 py-1.5 bg-gray-100 rounded-lg hover:bg-gray-200"
+            >
               Prev
             </button>
-            <button onClick={handleToday} className="px-3 py-1.5 bg-gray-100 rounded-lg hover:bg-gray-200">
+            <button
+              onClick={handleToday}
+              className="px-3 py-1.5 bg-gray-100 rounded-lg hover:bg-gray-200"
+            >
               Today
             </button>
-            <button onClick={handleNext} className="px-3 py-1.5 bg-gray-100 rounded-lg hover:bg-gray-200">
+            <button
+              onClick={handleNext}
+              className="px-3 py-1.5 bg-gray-100 rounded-lg hover:bg-gray-200"
+            >
               Next
             </button>
           </div>
@@ -143,14 +185,20 @@ export default function CalendarPage() {
               <button
                 key={v}
                 onClick={() => setView(v as any)}
-                className={`px-3 py-1.5 rounded-lg text-sm ${view === v ? "bg-white shadow" : "text-gray-500"}`}
+                className={`px-3 py-1.5 rounded-lg text-sm ${
+                  view === v ? "bg-white shadow" : "text-gray-500"
+                }`}
               >
                 {v}
               </button>
             ))}
           </div>
 
-          <img src="https://i.pravatar.cc/40" alt="User" className="w-10 h-10 rounded-full" />
+          <img
+            src="https://i.pravatar.cc/40"
+            alt="User"
+            className="w-10 h-10 rounded-full"
+          />
         </div>
       </div>
 
@@ -172,8 +220,13 @@ export default function CalendarPage() {
             {/* Hours */}
             <div className="border-r">
               {hours.map((h) => (
-                <div key={h} className="h-16 relative border-b text-sm text-slate-500">
-                  <div className="absolute -top-2 right-2">{`${String(h).padStart(2, "0")}:00`}</div>
+                <div
+                  key={h}
+                  className="h-16 relative border-b text-sm text-slate-500"
+                >
+                  <div className="absolute -top-2 right-2">{`${String(
+                    h
+                  ).padStart(2, "0")}:00`}</div>
                 </div>
               ))}
             </div>
@@ -194,7 +247,9 @@ export default function CalendarPage() {
                 )}
 
                 {events
-                  .filter((e) => isSameDay(toZonedTime(new Date(e.start), TZ), day))
+                  .filter((e) =>
+                    isSameDay(toZonedTime(new Date(e.start), TZ), day)
+                  )
                   .map((e) => {
                     const style = getBlockStyle(e.start, e.end, day);
                     return (
@@ -210,7 +265,11 @@ export default function CalendarPage() {
                           new Date(e.start),
                           TZ,
                           "HH:mm"
-                        )}–${formatInTimeZone(new Date(e.end), TZ, "HH:mm")} WIB`}
+                        )}–${formatInTimeZone(
+                          new Date(e.end),
+                          TZ,
+                          "HH:mm"
+                        )} WIB`}
                       >
                         {e.title}
                       </div>
@@ -231,11 +290,18 @@ export default function CalendarPage() {
             </div>
           ))}
           {monthDays.map((d, idx) => (
-            <div key={idx} className="border rounded-lg min-h-[100px] p-1 text-sm relative">
-              <div className="text-right pr-1 text-xs text-slate-500">{format(d, "d")}</div>
+            <div
+              key={idx}
+              className="border rounded-lg min-h-[100px] p-1 text-sm relative"
+            >
+              <div className="text-right pr-1 text-xs text-slate-500">
+                {format(d, "d")}
+              </div>
               <div className="space-y-1">
                 {events
-                  .filter((e) => isSameDay(toZonedTime(new Date(e.start), TZ), d))
+                  .filter((e) =>
+                    isSameDay(toZonedTime(new Date(e.start), TZ), d)
+                  )
                   .map((e) => (
                     <div
                       key={e.id}
@@ -258,8 +324,12 @@ export default function CalendarPage() {
           <div className="grid grid-cols-[96px_1fr] border-b">
             <div />
             <div className="py-4 text-center">
-              <div className="text-lg font-semibold">{format(currentDate, "EEEE")}</div>
-              <div className="text-slate-500">{format(currentDate, "d MMM yyyy")}</div>
+              <div className="text-lg font-semibold">
+                {format(currentDate, "EEEE")}
+              </div>
+              <div className="text-slate-500">
+                {format(currentDate, "d MMM yyyy")}
+              </div>
             </div>
           </div>
 
@@ -267,8 +337,13 @@ export default function CalendarPage() {
             {/* Hours */}
             <div className="border-r">
               {hours.map((h) => (
-                <div key={h} className="h-16 relative border-b text-sm text-slate-500">
-                  <div className="absolute -top-2 right-2">{`${String(h).padStart(2, "0")}:00`}</div>
+                <div
+                  key={h}
+                  className="h-16 relative border-b text-sm text-slate-500"
+                >
+                  <div className="absolute -top-2 right-2">{`${String(
+                    h
+                  ).padStart(2, "0")}:00`}</div>
                 </div>
               ))}
             </div>
@@ -286,7 +361,9 @@ export default function CalendarPage() {
               />
 
               {events
-                .filter((e) => isSameDay(toZonedTime(new Date(e.start), TZ), currentDate))
+                .filter((e) =>
+                  isSameDay(toZonedTime(new Date(e.start), TZ), currentDate)
+                )
                 .map((e) => {
                   const style = getBlockStyle(e.start, e.end, currentDate);
                   return (
@@ -314,7 +391,8 @@ export default function CalendarPage() {
       )}
 
       <p className="mt-3 text-xs text-slate-500">
-        Zona waktu: <b>WIB (Asia/Jakarta)</b>. Semua event dikonversi dari UTC → WIB untuk tampilan.
+        Zona waktu: <b>WIB (Asia/Jakarta)</b>. Semua event dikonversi dari UTC →
+        WIB untuk tampilan.
       </p>
     </div>
   );

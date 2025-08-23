@@ -12,9 +12,8 @@ export default async function RootLayout({
   await ensureAdmin();
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body className="min-h-screen bg-gray-50 text-gray-900">
-        
         <NavbarWrapper />
         <main className="max-w-6xl mx-auto p-6">{children}</main>
       </body>
