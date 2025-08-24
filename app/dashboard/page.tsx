@@ -10,15 +10,30 @@ export default function Dashboard() {
   const [tasks, setTasks] = useState<any[]>([]);
   const [notifs, setNotifs] = useState<any[]>([]);
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [user, setUser] = useState<any>(null);
 
   const load = async () => {
-    setProjects(await (await fetch("/api/projects")).json());
-    setTasks(await (await fetch("/api/tasks")).json());
-    setNotifs(await (await fetch("/api/notifications")).json());
+    try {
+      const [projectsRes, tasksRes, notifsRes, userRes] = await Promise.all([
+        fetch("/api/projects").then((r) => r.json()),
+        fetch("/api/tasks").then((r) => r.json()),
+        fetch("/api/notifications").then((r) => r.json()),
+        fetch("/api/users/me").then((r) => r.json()),
+      ]);
+
+      setProjects(projectsRes);
+      setTasks(tasksRes);
+      setNotifs(notifsRes);
+      setUser(userRes);
+    } catch (err) {
+      console.error("Error loading data:", err);
+    }
   };
 
   useEffect(() => {
     load();
+    const interval = setInterval(load, 10000); // refresh setiap 10 detik
+    return () => clearInterval(interval);
   }, []);
 
   const urgent = tasks.filter((t: any) => t.status !== "DONE").slice(0, 3);
@@ -29,7 +44,7 @@ export default function Dashboard() {
   }
 
   /** ======================
-   * Kalender (biarin versi lo)
+   * Kalender
    =======================*/
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -47,9 +62,19 @@ export default function Dashboard() {
     <div className="min-h-screen bg-gray-50 p-8 space-y-8">
       {/* Header */}
       <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold">Welcome, Juliana!</h1>
-          <p className="text-gray-500">Here is your agenda for today</p>
+        <div className="flex items-center gap-3">
+          {/* Logo BRI */}
+          <img
+            src="/bri-logo.png"
+            alt="BRI Logo"
+            className="h-10 object-contain"
+          />
+          <div>
+            <h1 className="text-2xl font-bold">
+              Welcome, {user ? `${user.name}!` : "Loading..."}
+            </h1>
+            <p className="text-gray-500">Here is your agenda for today</p>
+          </div>
         </div>
         <div className="flex items-center gap-3">
           <input
@@ -198,6 +223,7 @@ export default function Dashboard() {
             </span>
           </div>
         </div>
+
         {/* Team directory */}
         <div className="bg-white p-5 rounded-xl shadow">
           <h3 className="font-semibold mb-4">Team directory</h3>
@@ -236,24 +262,6 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
-        {/* Forms Section{" "}
-        <div className="grid md:grid-cols-2 gap-6">
-          {" "}
-          <div className="bg-white p-5 rounded-xl shadow">
-            {" "}
-            <h3 className="font-semibold text-gray-800 mb-3">
-              Tambah Proyek
-            </h3>{" "}
-            <ProjectForm onCreated={load} />{" "}
-          </div>{" "}
-          <div className="bg-white p-5 rounded-xl shadow">
-            {" "}
-            <h3 className="font-semibold text-gray-800 mb-3">
-              Tambah Tugas
-            </h3>{" "}
-            <TaskForm onCreated={load} />{" "}
-          </div>{" "}
-        </div> */}
       </div>
     </div>
   );
