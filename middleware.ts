@@ -5,7 +5,6 @@ const protectedPaths = ["/dashboard", "/gantt"];
 export function middleware(req: NextRequest) {
   const url = req.nextUrl.clone();
   if (protectedPaths.some((p) => url.pathname.startsWith(p))) {
-    // cukup cek cookie nama session (isi diverifikasi di route handler)
     const has = req.cookies.get("britrack_session");
     if (!has) {
       url.pathname = "/";
@@ -15,4 +14,6 @@ export function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/dashboard/:path*", "/gantt/:path*"] };
+export const config = {
+  matcher: ["/dashboard/:path*", "/gantt/:path*"], // Hanya terapkan pada rute yang dilindungi
+};

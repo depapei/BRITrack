@@ -1,23 +1,28 @@
+// app/api/projects/[id]/route.ts
 import { NextResponse } from "next/server";
-import db from "@/lib/db";
+import { prisma } from "@/lib/prisma";
 
 export async function GET(_: Request, { params }: { params: { id: string } }) {
   const id = Number(params.id);
-  const proj = db.prepare("SELECT * FROM projects WHERE id=?").get(id);
-  if (!proj) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const members = db
-    .prepare(
-      `
-    SELECT u.id,u.name,u.email,u.role
-    FROM project_members pm JOIN users u ON u.id=pm.user_id
-    WHERE pm.project_id=?
-  `
-    )
-    .all(id);
-  const tasks = db
-    .prepare("SELECT * FROM tasks WHERE project_id=? ORDER BY created_at DESC")
-    .all(id);
-  return NextResponse.json({ ...proj, members, tasks });
+  const project = await prisma.project.findUnique({
+    where: { id },
+    include: {
+      members: {
+        include: {
+          user: { select: { id: true, name: true, email: true, role: true } },
+        },
+      },
+      tasks: { orderBy: { createdAt: "desc" } },
+    },
+  });
+  if (!project)
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  return NextResponse.json({
+    ...project,
+    members: project.members.map((m) => m.user),
+    tasks: project.tasks,
+  });
 }
 
 export async function PUT(
@@ -25,10 +30,16 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   const id = Number(params.id);
-  const { name, description, start_date, end_date } = await req.json();
-  db.prepare(
-    "UPDATE projects SET name=?, description=?, start_date=?, end_date=? WHERE id=?"
-  ).run(name, description || null, start_date, end_date, id);
+  const { name, description, startDate, endDate } = await req.json();
+  await prisma.project.update({
+    where: { id },
+    data: {
+      name,
+      description: description || null,
+      startDate: new Date(startDate),
+      endDate: new Date(endDate),
+    },
+  });
   return NextResponse.json({ ok: true });
 }
 
@@ -36,6 +47,7 @@ export async function DELETE(
   _: Request,
   { params }: { params: { id: string } }
 ) {
-  db.prepare("DELETE FROM projects WHERE id=?").run(Number(params.id));
+  const id = Number(params.id);
+  await prisma.project.delete({ where: { id } });
   return NextResponse.json({ ok: true });
 }

@@ -1,25 +1,46 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import db from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
+import { getSession, SessionData } from "@/lib/session";
 
 export async function POST(req: Request) {
-  const { email, password } = await req.json();
-  const user = db.prepare("SELECT * FROM users WHERE email=?").get(email);
-  if (!user)
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
+  try {
+    const { email, password } = await req.json();
 
-  const ok = await bcrypt.compare(password, user.password);
-  if (!ok)
-    return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
+    // Cari user pakai Prisma
+    const user = await prisma.user.findUnique({
+      where: { email },
+    });
 
-  const session = await getSession();
-  session.user = {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-  };
-  await session.save();
-  return NextResponse.json({ ok: true, user: session.user });
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    // Cek password
+    const isValid = await bcrypt.compare(password, user.password);
+    if (!isValid) {
+      return NextResponse.json(
+        { error: "Invalid credentials" },
+        { status: 401 }
+      );
+    }
+
+    // Simpan session
+    const session = await getSession();
+    session.user = {
+      id: user.id,
+      name: user.name || "", // Handle null name
+      email: user.email,
+      role: user.role as "ADMIN" | "LEADER" | "MEMBER",
+    };
+    await session.save(); // This should now work with the updated getSession
+
+    return NextResponse.json({ ok: true, user: session.user });
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
 }

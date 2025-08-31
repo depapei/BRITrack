@@ -1,20 +1,20 @@
+// app/api/users/route.ts
 import { NextResponse } from "next/server";
-import db from "@/lib/db";
+import { prisma } from "@/lib/prisma";
+import bcrypt from "bcryptjs";
 
-// Ambil semua user
 export async function GET() {
   try {
-    const stmt = db.prepare(
-      "SELECT id, name, email, role FROM users ORDER BY name ASC"
-    );
-    const users = stmt.all();
+    const users = await prisma.user.findMany({
+      select: { id: true, name: true, email: true, role: true },
+      orderBy: { name: "asc" },
+    });
     return NextResponse.json(users);
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
 
-// Tambah user baru
 export async function POST(req: Request) {
   try {
     const { name, email, password, role } = await req.json();
@@ -26,17 +26,20 @@ export async function POST(req: Request) {
       );
     }
 
-    const stmt = db.prepare(
-      "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)"
-    );
-    const result = stmt.run(name, email, password, role || "MEMBER");
+    // Hash password sebelum simpan
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-    return NextResponse.json({
-      id: result.lastInsertRowid,
-      name,
-      email,
-      role: role || "MEMBER",
+    const user = await prisma.user.create({
+      data: {
+        name,
+        email,
+        password: hashedPassword,
+        role: role || "MEMBER",
+      },
+      select: { id: true, name: true, email: true, role: true },
     });
+
+    return NextResponse.json(user);
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

@@ -28,7 +28,10 @@ type Event = {
 };
 
 const dayLabels = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-const hours = Array.from({ length: HOUR_END - HOUR_START + 1 }, (_, i) => HOUR_START + i);
+const hours = Array.from(
+  { length: HOUR_END - HOUR_START + 1 },
+  (_, i) => HOUR_START + i
+);
 
 export default function CalendarPage() {
   const [events, setEvents] = useState<Event[]>([]);
@@ -38,31 +41,49 @@ export default function CalendarPage() {
   const requestRef = useRef<number | null>(null);
 
   // Fetch events
-  // Fetch events
-   async function fetchTasks() {
-     const res = await fetch("/api/tasks", { cache: "no-store" });
-     const data = await res.json();
-     const mapped = data.map((t: any) => ({
-       id: t.id,
-       title: `${t.title} (${t.project_name})`,
-       start: t.start_date,
-       end: t.due_date,
-       color:
-         t.status === "TODO"
-           ? "#d1d5db"
-           : t.status === "IN_PROGRESS"
-           ? "#3b82f6"
-           : "#22c55e",
-     }));
-     setEvents(mapped);
-   }
+  async function fetchTasks() {
+    try {
+      const res = await fetch("/api/tasks", { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const data = await res.json();
+      console.log("Raw API response:", data); // Debug: Log raw data
 
-   // 🔥 jalankan fetch pertama kali + auto refresh tiap 10 detik
-   useEffect(() => {
-     fetchTasks();
-     const interval = setInterval(fetchTasks, 10000);
-     return () => clearInterval(interval);
-   }, []);
+      const mapped = data.map((t: any) => {
+        console.log("Mapping task:", t); // Debug: Log each task being mapped
+        const start =
+          t.startDate instanceof Date
+            ? t.startDate.toISOString()
+            : new Date(t.startDate).toISOString();
+        const end =
+          t.dueDate instanceof Date
+            ? t.dueDate.toISOString()
+            : new Date(t.dueDate).toISOString();
+        return {
+          id: t.id,
+          title: `${t.title} (${t.project_name || "No Project"})`, // Use project_name only once
+          start,
+          end,
+          color:
+            t.status === "TODO"
+              ? "#d1d5db"
+              : t.status === "IN_PROGRESS"
+              ? "#3b82f6"
+              : "#22c55e",
+        };
+      });
+      console.log("Mapped events:", mapped); // Debug: Log mapped events
+      setEvents(mapped);
+    } catch (err: any) {
+      console.error("Failed to fetch tasks:", err.message);
+    }
+  }
+
+  // Run fetch first time + auto refresh every 10 seconds
+  useEffect(() => {
+    fetchTasks();
+    const interval = setInterval(fetchTasks, 10000);
+    return () => clearInterval(interval);
+  }, []);
 
   const jakartaNow = useMemo(() => toZonedTime(currentDate, TZ), [currentDate]);
   const headerDate = formatInTimeZone(jakartaNow, TZ, "MMMM yyyy");

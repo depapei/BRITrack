@@ -26,13 +26,34 @@ export default function Sidebar() {
   const currentPath = usePathname();
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/");
+    try {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        const text = await response.text(); // Read text only on error for debugging
+        console.error("Logout failed:", response.status, text);
+        return;
+      }
+
+      const data = await response.json(); // Parse JSON for success case
+      if (data.ok) {
+        router.push("/");
+      } else {
+        console.error("Logout failed:", data.error || "Unknown error");
+      }
+    } catch (error: any) {
+      console.error("Logout failed:", error.message, error.stack);
+    }
   }
 
   return (
     <aside className="fixed left-0 top-0 h-screen w-20 bg-[#18213A] flex flex-col items-center py-6 justify-between">
-      {/* Menu utama */}
       <nav className="flex flex-col items-center space-y-8">
         {menuItems.map((item) => {
           const Icon = item.icon;
@@ -50,8 +71,6 @@ export default function Sidebar() {
           );
         })}
       </nav>
-
-      {/* Menu bawah */}
       <div className="flex flex-col items-center space-y-6">
         <Link
           href="/settings"
@@ -62,15 +81,14 @@ export default function Sidebar() {
         >
           <Settings size={22} />
         </Link>
-        <Link
-          href="/logout"
+        <button
           onClick={logout}
           className={cn(
             "p-2 rounded-md text-white hover:bg-[#243055] transition-colors"
           )}
         >
           <LogOut size={22} />
-        </Link>
+        </button>
       </div>
     </aside>
   );

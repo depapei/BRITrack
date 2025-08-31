@@ -1,7 +1,5 @@
-import { IronSessionOptions } from "iron-session";
+import { SessionOptions, getIronSession } from "iron-session";
 import { cookies } from "next/headers";
-import { getIronSession } from "iron-session";
-
 
 export type SessionUser = {
   id: number;
@@ -9,15 +7,20 @@ export type SessionUser = {
   email: string;
   role: "ADMIN" | "LEADER" | "MEMBER";
 };
-export type SessionData = { user?: SessionUser };
 
-export const sessionOptions: IronSessionOptions = {
+export type SessionData = {
+  user?: SessionUser;
+};
+
+export const sessionOptions: SessionOptions = {
   cookieName: "britrack_session",
-  password: process.env.SESSION_PASSWORD!,
-  cookieOptions: { secure: process.env.NODE_ENV === "production" },
+  password: process.env.SESSION_PASSWORD!, // Confirmed >= 32 chars
+  cookieOptions: {
+    secure: process.env.NODE_ENV === "production",
+  },
 };
 
 export async function getSession() {
-  // @ts-expect-error iron-session app router
-  return await getIronSession<SessionData>(cookies(), sessionOptions);
+  const cookieStore = await cookies();
+  return await getIronSession<SessionData>(cookieStore, sessionOptions);
 }

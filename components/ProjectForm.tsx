@@ -5,37 +5,50 @@ export default function ProjectForm({ onCreated }: { onCreated?: () => void }) {
   const [form, setForm] = useState({
     name: "",
     description: "",
-    start_date: "",
-    end_date: "",
-    owner_id: 1,
+    startDate: "", // Updated from start_date
+    endDate: "", // Updated from end_date
+    ownerId: 1, // Updated from owner_id
   });
+  const [error, setError] = useState<string | null>(null);
 
-  async function submit(e: any) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const r = await fetch("/api/projects", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json", // ✅ penting biar API bisa parsing JSON
-      },
-      body: JSON.stringify(form),
-    });
-    if (r.ok) {
-      onCreated?.(); // ✅ ini yang memanggil load() di Dashboard
-      setForm({
-        name: "",
-        description: "",
-        start_date: "",
-        end_date: "",
-        owner_id: 1,
+    setError(null);
+
+    try {
+      const response = await fetch("/api/projects", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(form),
       });
-    } else {
-      console.error("Gagal menyimpan proyek");
+
+      if (response.ok) {
+        onCreated?.(); // Refresh the project list
+        setForm({
+          name: "",
+          description: "",
+          startDate: "",
+          endDate: "",
+          ownerId: 1,
+        });
+      } else {
+        const errorData = await response.json();
+        const errorMessage =
+          errorData.error?.[0] || `HTTP error! status: ${response.status}`;
+        console.error("Gagal menyimpan proyek:", errorMessage);
+        setError(errorMessage);
+      }
+    } catch (err: any) {
+      console.error("Gagal menyimpan proyek:", err.message);
+      setError(err.message || "Gagal menyimpan proyek");
     }
   }
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      {/* Input fields tetap sama */}
+      {/* Input fields */}
       <div>
         <label className="text-sm text-gray-600">Nama Proyek</label>
         <input
@@ -60,8 +73,8 @@ export default function ProjectForm({ onCreated }: { onCreated?: () => void }) {
           <input
             className="w-full border rounded-lg p-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#00529C]/60"
             type="date"
-            value={form.start_date}
-            onChange={(e) => setForm({ ...form, start_date: e.target.value })}
+            value={form.startDate}
+            onChange={(e) => setForm({ ...form, startDate: e.target.value })}
           />
         </div>
         <div>
@@ -69,17 +82,19 @@ export default function ProjectForm({ onCreated }: { onCreated?: () => void }) {
           <input
             className="w-full border rounded-lg p-2 mt-1 focus:outline-none focus:ring-2 focus:ring-[#00529C]/60"
             type="date"
-            value={form.end_date}
-            onChange={(e) => setForm({ ...form, end_date: e.target.value })}
+            value={form.endDate}
+            onChange={(e) => setForm({ ...form, endDate: e.target.value })}
           />
         </div>
       </div>
       <button
         className="w-full py-2.5 bg-[#00529C] text-white font-medium rounded-xl 
         hover:bg-[#003d73] hover:shadow-md transition-all duration-200"
+        type="submit"
       >
         Simpan Proyek
       </button>
+      {error && <p className="text-red-500 text-sm">{error}</p>}
     </form>
   );
 }

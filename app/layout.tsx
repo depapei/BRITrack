@@ -1,6 +1,6 @@
 import "./globals.css";
 import NavbarWrapper from "@/components/SidebarWrapper";
-import { ensureAdmin } from "@/lib/seed";
+
 
 export const metadata = { title: "Britrack" };
 
@@ -9,7 +9,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  await ensureAdmin();
+  // await ensureAdmin();
 
   return (
     <html lang="en" suppressHydrationWarning>

@@ -145,7 +145,7 @@ export default function Dashboard() {
                 <div className="flex items-center text-xs text-gray-500 gap-4">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3 h-3" />
-                    {t.due_date}
+                    {t.dueDate || t.due_date} {/* Handle both cases */}
                   </span>
                   <span className="italic">Proyek: {t.project_name}</span>
                 </div>

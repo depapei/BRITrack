@@ -1,49 +1,51 @@
+// app/api/tasks/[id]/route.ts
 import { NextResponse } from "next/server";
-import db from "@/lib/db";
+import { prisma } from "@/lib/prisma";
 
 export async function PUT(
   req: Request,
   { params }: { params: { id: string } }
 ) {
   const id = Number(params.id);
-  const { title, description, status, start_date, due_date, assignee_id } =
+  const { title, description, status, startDate, dueDate, assigneeId } =
     await req.json();
 
-  db.prepare(
-    `
-    UPDATE tasks SET title=?, description=?, status=?, start_date=?, due_date=?, assignee_id=? WHERE id=?
-  `
-  ).run(
-    title,
-    description || null,
-    status,
-    start_date,
-    due_date,
-    assignee_id || null,
-    id
-  );
+  await prisma.task.update({
+    where: { id },
+    data: {
+      title,
+      description: description || null,
+      status,
+      startDate: new Date(startDate),
+      dueDate: new Date(dueDate),
+      assigneeId: assigneeId || null,
+    },
+  });
 
-  // jika baru diubah bukan DONE dan due <= 3 hari → buat notif jika belum ada PENDING
+  // If newly updated to not DONE and due <= 3 days → create notification if not already PENDING
   if (status !== "DONE") {
-    const t = db.prepare("SELECT * FROM tasks WHERE id=?").get(id) as any;
-    const due = new Date(t.due_date);
-    const today = new Date();
-    const diff = Math.ceil(
-      (due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
-    );
-    if (diff <= 3) {
-      const has = db
-        .prepare(
-          "SELECT id FROM notifications WHERE task_id=? AND status='PENDING'"
-        )
-        .get(id);
-      if (!has) {
-        db.prepare(
-          "INSERT INTO notifications (task_id, message) VALUES (?,?)"
-        ).run(
-          id,
-          `Task "${t.title}" akan jatuh tempo dalam ${Math.max(diff, 0)} hari.`
-        );
+    const task = await prisma.task.findUnique({ where: { id } });
+    if (task) {
+      const due = new Date(task.dueDate);
+      const today = new Date();
+      const diff = Math.ceil(
+        (due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+      );
+      if (diff <= 3) {
+        const existingNotification = await prisma.notification.findFirst({
+          where: { taskId: id, status: "PENDING" },
+        });
+        if (!existingNotification) {
+          await prisma.notification.create({
+            data: {
+              taskId: id,
+              message: `Task "${task.title}" akan jatuh tempo dalam ${Math.max(
+                diff,
+                0
+              )} hari.`,
+            },
+          });
+        }
       }
     }
   }
@@ -55,6 +57,7 @@ export async function DELETE(
   _: Request,
   { params }: { params: { id: string } }
 ) {
-  db.prepare("DELETE FROM tasks WHERE id=?").run(Number(params.id));
+  const id = Number(params.id);
+  await prisma.task.delete({ where: { id } });
   return NextResponse.json({ ok: true });
 }

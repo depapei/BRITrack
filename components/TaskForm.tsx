@@ -1,17 +1,18 @@
 "use client";
 import { useEffect, useState } from "react";
 import { FilePlus } from "lucide-react";
+
 export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
   const [projects, setProjects] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [form, setForm] = useState({
-    project_id: 0,
+    projectId: 0, // Updated from project_id
     title: "",
     description: "",
     status: "TODO",
-    start_date: "",
-    due_date: "",
-    assignee_id: "",
+    startDate: "", // Updated from start_date
+    dueDate: "", // Updated from due_date
+    assigneeId: "", // Updated from assignee_id
   });
 
   useEffect(() => {
@@ -19,22 +20,25 @@ export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
       .then((r) => r.json())
       .then(setProjects);
 
-    fetch("/api/users") // pastikan endpoint ini ada
+    fetch("/api/users") // Ensure this endpoint exists
       .then((r) => r.json())
       .then(setUsers);
   }, []);
 
-  async function submit(e: any) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const payload = {
+      ...form,
+      projectId: Number(form.projectId),
+      assigneeId: form.assigneeId ? Number(form.assigneeId) : undefined,
+    };
     const r = await fetch("/api/tasks", {
       method: "POST",
-      body: JSON.stringify({
-        ...form,
-        project_id: Number(form.project_id),
-        assignee_id: form.assignee_id ? Number(form.assignee_id) : undefined,
-      }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
     });
     if (r.ok) onCreated?.();
+    else console.error("Failed to create task:", await r.json());
   }
 
   return (
@@ -52,9 +56,9 @@ export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
         <label className="block font-medium mb-1">Proyek</label>
         <select
           className="w-full border border-blue-900 rounded-lg p-3"
-          value={form.project_id}
+          value={form.projectId}
           onChange={(e) =>
-            setForm({ ...form, project_id: Number(e.target.value) })
+            setForm({ ...form, projectId: Number(e.target.value) })
           }
         >
           <option value={0}>Pilih Proyek</option>
@@ -95,8 +99,8 @@ export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
           <input
             className="w-full border border-blue-900 rounded-lg p-3"
             type="date"
-            value={form.start_date}
-            onChange={(e) => setForm({ ...form, start_date: e.target.value })}
+            value={form.startDate}
+            onChange={(e) => setForm({ ...form, startDate: e.target.value })}
           />
         </div>
         <div>
@@ -104,8 +108,8 @@ export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
           <input
             className="w-full border border-blue-900 rounded-lg p-3"
             type="date"
-            value={form.due_date}
-            onChange={(e) => setForm({ ...form, due_date: e.target.value })}
+            value={form.dueDate}
+            onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
           />
         </div>
       </div>
@@ -129,8 +133,8 @@ export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
         <label className="block font-medium mb-1">Ditugaskan ke</label>
         <select
           className="w-full border border-blue-900 rounded-lg p-3"
-          value={form.assignee_id}
-          onChange={(e) => setForm({ ...form, assignee_id: e.target.value })}
+          value={form.assigneeId}
+          onChange={(e) => setForm({ ...form, assigneeId: e.target.value })}
         >
           <option value="">Pilih User</option>
           {users.map((u: any) => (
@@ -141,7 +145,10 @@ export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
         </select>
       </div>
 
-      <button className="w-full py-3 bg-blue-700 text-white font-semibold rounded-lg hover:bg-blue-800 transition">
+      <button
+        type="submit"
+        className="w-full py-3 bg-blue-700 text-white font-semibold rounded-lg hover:bg-blue-800 transition"
+      >
         Simpan Tugas
       </button>
     </form>

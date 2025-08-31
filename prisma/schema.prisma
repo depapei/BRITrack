@@ -1,0 +1,73 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("MEMBER")
+  createdAt DateTime @default(now())
+
+  // Relasi
+  ownedProjects  Project[]       @relation("OwnedProjects")
+  projectMembers ProjectMember[]
+  tasks          Task[]          @relation("TaskAssignee")
+}
+
+model Project {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  startDate   DateTime
+  endDate     DateTime
+  ownerId     Int
+  createdAt   DateTime @default(now())
+
+  owner   User            @relation("OwnedProjects", fields: [ownerId], references: [id])
+  members ProjectMember[]
+  tasks   Task[]
+}
+
+model ProjectMember {
+  projectId Int
+  userId    Int
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+}
+
+model Task {
+  id          Int      @id @default(autoincrement())
+  projectId   Int
+  title       String
+  description String?
+  status      String   @default("TODO")
+  startDate   DateTime
+  dueDate     DateTime
+  assigneeId  Int?
+  createdAt   DateTime @default(now())
+
+  project  Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee User?          @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  notif    Notification[]
+}
+
+model Notification {
+  id        Int       @id @default(autoincrement())
+  taskId    Int
+  message   String
+  status    String    @default("PENDING")
+  createdAt DateTime  @default(now())
+  sentAt    DateTime?
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+}

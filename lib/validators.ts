@@ -10,18 +10,18 @@ export const registerSchema = z.object({
 export const projectSchema = z.object({
   name: z.string().min(2),
   description: z.string().optional(),
-  start_date: z.string(),
-  end_date: z.string(),
-  owner_id: z.number().int(),
-  member_ids: z.array(z.number().int()).optional(),
+  startDate: z.string(), // Updated from start_date
+  endDate: z.string(), // Updated from end_date
+  ownerId: z.number().int(), // Updated from owner_id
+  member_ids: z.array(z.number().int()).optional(), // Keeping member_ids as is for now (see note below)
 });
 
 export const taskSchema = z.object({
-  project_id: z.number().int(),
+  projectId: z.number().int(), // Updated from project_id
   title: z.string().min(2),
   description: z.string().optional(),
   status: z.enum(["TODO", "IN_PROGRESS", "DONE"]).default("TODO"),
-  start_date: z.string(),
-  due_date: z.string(),
-  assignee_id: z.number().int().optional(),
+  startDate: z.string(), // Updated from start_date
+  dueDate: z.string(), // Updated from due_date
+  assigneeId: z.number().int().optional(), // Updated from assignee_id
 });

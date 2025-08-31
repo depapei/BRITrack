@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { format } from "date-fns";
 import ProjectForm from "@/components/ProjectForm";
 import {
   FolderKanban,
@@ -95,7 +96,8 @@ export default function CreateProjectsPage() {
                     {p.description || "Tidak ada deskripsi"}
                   </p>
                   <div className="mt-2 text-xs text-gray-400">
-                    {p.start_date} → {p.end_date}
+                    {format(new Date(p.startDate), "yyyy-MM-dd")} →{" "}
+                    {format(new Date(p.endDate), "yyyy-MM-dd")}
                   </div>
                 </div>
               ))}
