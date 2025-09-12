@@ -12,6 +12,12 @@ import {
   startOfWeek,
 } from "date-fns";
 import { toZonedTime, formatInTimeZone } from "date-fns-tz";
+import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
+import timezone from "dayjs/plugin/timezone";
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
 
 const TZ = "Asia/Jakarta"; // WIB
 const HOUR_START = 9;
@@ -48,29 +54,28 @@ export default function CalendarPage() {
       const data = await res.json();
       console.log("Raw API response:", data); // Debug: Log raw data
 
-      const mapped = data.map((t: any) => {
-        console.log("Mapping task:", t); // Debug: Log each task being mapped
-        const start =
-          t.startDate instanceof Date
-            ? t.startDate.toISOString()
-            : new Date(t.startDate).toISOString();
-        const end =
-          t.dueDate instanceof Date
-            ? t.dueDate.toISOString()
-            : new Date(t.dueDate).toISOString();
-        return {
-          id: t.id,
-          title: `${t.title} (${t.project_name || "No Project"})`, // Use project_name only once
-          start,
-          end,
-          color:
-            t.status === "TODO"
-              ? "#d1d5db"
-              : t.status === "IN_PROGRESS"
-              ? "#3b82f6"
-              : "#22c55e",
-        };
-      });
+     const mapped = data.map((t: any) => {
+       const start = dayjs(t.startDate.replace(" WIB", ""))
+         .tz("Asia/Jakarta")
+         .toDate()
+         .toISOString();
+       const end = dayjs(t.dueDate.replace(" WIB", ""))
+         .tz("Asia/Jakarta")
+         .toDate()
+         .toISOString();
+       return {
+         id: t.id,
+         title: `${t.title} (${t.project?.name || "No Project"})`,
+         start,
+         end,
+         color:
+           t.status === "TODO"
+             ? "#d1d5db"
+             : t.status === "IN_PROGRESS"
+             ? "#3b82f6"
+             : "#22c55e",
+       };
+     });
       console.log("Mapped events:", mapped); // Debug: Log mapped events
       setEvents(mapped);
     } catch (err: any) {
