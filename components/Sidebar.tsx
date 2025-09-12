@@ -16,7 +16,7 @@ import { useRouter, usePathname } from "next/navigation";
 const menuItems = [
   { name: "Dashboard", icon: Home, href: "/dashboard" },
   { name: "Calendar", icon: Calendar, href: "/calendar" },
-  { name: "Project Overview", icon: ClipboardList, href: "/projects" },
+  { name: "Project Overview", icon: ClipboardList, href: "/projectoverview" },
   { name: "Report", icon: PieChart, href: "/report" },
   { name: "New Task", icon: PlusSquare, href: "/createevents" },
 ];

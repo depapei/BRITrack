@@ -10,7 +10,7 @@ export default function SidebarWrapper() {
   const showSidebar =
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/calendar") ||
-    pathname.startsWith("/projects") ||
+    pathname.startsWith("/projectoverview") ||
     pathname.startsWith("/report") ||
     pathname.startsWith("/task") ||
     pathname.startsWith("/createevents") ||

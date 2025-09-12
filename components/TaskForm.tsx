@@ -6,40 +6,82 @@ export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
   const [projects, setProjects] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [form, setForm] = useState({
-    projectId: 0, // Updated from project_id
+    projectId: 0,
     title: "",
     description: "",
     status: "TODO",
-    startDate: "", // Updated from start_date
-    dueDate: "", // Updated from due_date
-    assigneeId: "", // Updated from assignee_id
+    estStart: "",
+    estEnd: "",
+    estDuration: 0,
+    assigneeId: "",
   });
 
   useEffect(() => {
-    fetch("/api/projects")
-      .then((r) => r.json())
-      .then(setProjects);
-
-    fetch("/api/users") // Ensure this endpoint exists
-      .then((r) => r.json())
-      .then(setUsers);
+    fetch("/api/projects").then((r) => r.json()).then(setProjects);
+    fetch("/api/users").then((r) => r.json()).then(setUsers);
   }, []);
 
+  // Hitung durasi otomatis setiap kali estStart atau estEnd berubah
+  useEffect(() => {
+    if (form.estStart && form.estEnd) {
+      const start = new Date(form.estStart);
+      const end = new Date(form.estEnd);
+      if (end > start) {
+        const minutes = Math.floor(
+          (end.getTime() - start.getTime()) / (1000 * 60)
+        );
+        setForm((prev) => ({ ...prev, estDuration: minutes }));
+      } else {
+        setForm((prev) => ({ ...prev, estDuration: 0 }));
+      }
+    }
+  }, [form.estStart, form.estEnd]);
+
   async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  e.preventDefault();
+
+  try {
     const payload = {
-      ...form,
       projectId: Number(form.projectId),
-      assigneeId: form.assigneeId ? Number(form.assigneeId) : undefined,
+      title: form.title,
+      description: form.description || undefined,
+      status: form.status,
+      startDate: form.estStart ? new Date(form.estStart) : undefined,
+      dueDate: form.estEnd ? new Date(form.estEnd) : undefined,
+      estDuration: form.estDuration || null,
+      assigneeId: form.assigneeId ? Number(form.assigneeId) : null,
     };
+
     const r = await fetch("/api/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (r.ok) onCreated?.();
-    else console.error("Failed to create task:", await r.json());
+
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      console.error("Failed to create task:", err);
+      return;
+    }
+
+    // Reset form setelah berhasil
+    setForm({
+      projectId: 0,
+      title: "",
+      description: "",
+      status: "TODO",
+      estStart: "",
+      estEnd: "",
+      estDuration: 0,
+      assigneeId: "",
+    });
+
+    onCreated?.();
+  } catch (err) {
+    console.error("Submit error:", err);
   }
+}
+
 
   return (
     <form
@@ -92,26 +134,37 @@ export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
         />
       </div>
 
-      {/* Tanggal */}
+      {/* Estimasi Waktu */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block font-medium mb-1">Tanggal Mulai</label>
+          <label className="block font-medium mb-1">Estimasi Mulai</label>
           <input
             className="w-full border border-blue-900 rounded-lg p-3"
-            type="date"
-            value={form.startDate}
-            onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+            type="datetime-local"
+            value={form.estStart}
+            onChange={(e) => setForm({ ...form, estStart: e.target.value })}
           />
         </div>
         <div>
-          <label className="block font-medium mb-1">Tanggal Selesai</label>
+          <label className="block font-medium mb-1">Estimasi Selesai</label>
           <input
             className="w-full border border-blue-900 rounded-lg p-3"
-            type="date"
-            value={form.dueDate}
-            onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
+            type="datetime-local"
+            value={form.estEnd}
+            onChange={(e) => setForm({ ...form, estEnd: e.target.value })}
           />
         </div>
+      </div>
+
+      {/* Estimasi Durasi (auto-calc) */}
+      <div>
+        <label className="block font-medium mb-1">Estimasi Durasi (menit)</label>
+        <input
+          className="w-full border border-blue-900 rounded-lg p-3 bg-gray-100"
+          type="number"
+          value={form.estDuration || ""}
+          readOnly
+        />
       </div>
 
       {/* Status */}
