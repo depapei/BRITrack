@@ -7,7 +7,7 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   const id = Number(params.id);
-  const { title, description, status, startDate, dueDate, assigneeId } =
+  const { title, description, status, startDate, dueDate, estDuration, assigneeId } =
     await req.json();
 
   await prisma.task.update({
@@ -18,11 +18,12 @@ export async function PUT(
       status,
       startDate: new Date(startDate),
       dueDate: new Date(dueDate),
+      estDuration: estDuration || null,
       assigneeId: assigneeId || null,
     },
   });
 
-  // If newly updated to not DONE and due <= 3 days → create notification if not already PENDING
+  // cek due date ≤ 3 hari → bikin notifikasi
   if (status !== "DONE") {
     const task = await prisma.task.findUnique({ where: { id } });
     if (task) {
@@ -31,10 +32,12 @@ export async function PUT(
       const diff = Math.ceil(
         (due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
       );
+
       if (diff <= 3) {
         const existingNotification = await prisma.notification.findFirst({
           where: { taskId: id, status: "PENDING" },
         });
+
         if (!existingNotification) {
           await prisma.notification.create({
             data: {
@@ -43,6 +46,7 @@ export async function PUT(
                 diff,
                 0
               )} hari.`,
+              status: "PENDING",
             },
           });
         }

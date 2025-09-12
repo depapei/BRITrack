@@ -1,85 +1,92 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { taskSchema } from "@/lib/validators";
+import { z } from "zod";
+import prisma from "@/lib/db";
 
-export async function GET() {
-  const tasks = await prisma.task.findMany({
-    include: {
-      project: { select: { name: true } },
-      assignee: { select: { name: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+// Tambahan import untuk timezone
+import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
+import timezone from "dayjs/plugin/timezone";
 
-  const mapped = tasks.map((t) => ({
-    id: t.id,
-    title: t.title,
-    startDate: t.startDate.toISOString().split("T")[0], // Only date part (e.g., "2025-08-31")
-    dueDate: t.dueDate.toISOString().split("T")[0], // Only date part (e.g., "2025-08-31")
-    status: t.status,
-    description: t.description || "",
-    project_name: t.project?.name || "Tanpa Proyek",
-    ...(t.assignee && { assignee_name: t.assignee.name }),
-  }));
-  return NextResponse.json(mapped);
-}
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
+// Schema validasi pakai Zod
+export const taskSchema = z.object({
+  projectId: z.number(),
+  title: z.string().min(1),
+  description: z.string().optional(),
+  status: z.enum(["TODO", "IN_PROGRESS", "DONE"]).default("TODO"),
+  startDate: z.string(), // pakai nama sesuai schema di Prisma
+  dueDate: z.string(),
+  estDuration: z.number().optional(),
+  assigneeId: z.number().optional(),
+});
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const parsed = taskSchema.safeParse(body);
-    if (!parsed.success) {
+
+    if (!body.projectId || !body.title || !body.startDate || !body.dueDate) {
       return NextResponse.json(
-        { error: parsed.error.flatten().fieldErrors },
+        { error: "Missing required fields" },
         { status: 400 }
       );
     }
 
-    const {
-      projectId,
-      title,
-      description,
-      status,
-      startDate,
-      dueDate,
-      assigneeId,
-    } = parsed.data;
+    // 🕒 Convert langsung ke WIB sebelum simpan
+    const start = dayjs(body.startDate).tz("Asia/Jakarta").toDate();
+    const due = dayjs(body.dueDate).tz("Asia/Jakarta").toDate();
+
     const task = await prisma.task.create({
       data: {
-        projectId,
-        title,
-        description: description || null,
-        status,
-        startDate: new Date(startDate), // Store as Date, API will handle format
-        dueDate: new Date(dueDate), // Store as Date, API will handle format
-        assigneeId: assigneeId || null,
+        projectId: body.projectId,
+        title: body.title,
+        description: body.description,
+        status: body.status,
+        startDate: start, // simpan sebagai WIB
+        dueDate: due,     // simpan sebagai WIB
+        estDuration: body.estDuration,
+        assigneeId: body.assigneeId,
       },
-      select: { id: true },
     });
 
-    const due = new Date(dueDate);
-    const today = new Date();
-    const diff = Math.ceil(
-      (due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
-    );
-    if (status !== "DONE" && diff <= 3) {
-      await prisma.notification.create({
-        data: {
-          taskId: task.id,
-          message: `Task "${title}" akan jatuh tempo dalam ${Math.max(
-            diff,
-            0
-          )} hari.`,
-        },
-      });
-    }
-
-    return NextResponse.json({ ok: true, id: task.id });
-  } catch (error: any) {
-    console.error("Error creating task:", error);
+    return NextResponse.json(task);
+  } catch (err) {
+    console.error("Error creating task:", err);
     return NextResponse.json(
-      { error: error.message || "Gagal menyimpan tugas" },
+      { error: "Internal Server Error" },
       { status: 500 }
     );
   }
 }
+
+export async function GET() {
+  try {
+    const tasks = await prisma.task.findMany({
+      include: { assignee: true, project: true },
+    });
+
+    // Format tanggal ke WIB saat response
+    const formatted = tasks.map((task) => ({
+      ...task,
+      startDate: dayjs(task.startDate).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm") + " WIB",
+      dueDate: dayjs(task.dueDate).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm") + " WIB",
+      createdAt: dayjs(task.createdAt).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm") + " WIB",
+      actualStart: task.actualStart
+        ? dayjs(task.actualStart).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm") + " WIB"
+        : null,
+      actualEnd: task.actualEnd
+        ? dayjs(task.actualEnd).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm") + " WIB"
+        : null,
+    }));
+
+    return NextResponse.json(formatted);
+  } catch (err) {
+    console.error("Error fetching tasks:", err);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 }
+    );
+  }
+}
+

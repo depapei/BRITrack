@@ -51,8 +51,17 @@ model Task {
   title       String
   description String?
   status      String   @default("TODO")
-  startDate   DateTime
-  dueDate     DateTime
+
+  // Estimasi & Target
+  startDate   DateTime   // Planned start
+  dueDate     DateTime   // Planned end
+  estDuration Int?       // Estimasi durasi (menit/jam sesuai kebutuhan)
+
+  // Aktual pelaksanaan
+  actualStart   DateTime?
+  actualEnd     DateTime?
+  actualDuration Int?    // Durasi aktual (menit/jam sesuai kebutuhan)
+
   assigneeId  Int?
   createdAt   DateTime @default(now())
 
@@ -60,6 +69,7 @@ model Task {
   assignee User?          @relation("TaskAssignee", fields: [assigneeId], references: [id])
   notif    Notification[]
 }
+
 
 model Notification {
   id        Int       @id @default(autoincrement())

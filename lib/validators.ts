@@ -23,5 +23,7 @@ export const taskSchema = z.object({
   status: z.enum(["TODO", "IN_PROGRESS", "DONE"]).default("TODO"),
   startDate: z.string(), // Updated from start_date
   dueDate: z.string(), // Updated from due_date
+  estDuration: z.number().nullable().optional(), // ⬅️ tambahin ini
   assigneeId: z.number().int().optional(), // Updated from assignee_id
+  
 });
