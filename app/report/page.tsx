@@ -17,8 +17,14 @@ import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 type Task = {
   id: number;
   title: string;
+  startDate: string;
+
   status: "DONE" | "IN_PROGRESS" | "TODO";
   dueDate: string;
+  estDuration: string; 
+  actualDuration: string;
+  actualStart: string;
+  actualEnd: string;// in minute
   assignee?: {
     name: string;
   } | null;
@@ -221,9 +227,7 @@ export default function ReportPage() {
             <div className="p-3 rounded-full bg-red-100 text-red-600 mb-2">
               <Bell size={28} />
             </div>
-            <h2 className="text-sm font-medium text-gray-500">
-              Notifications
-            </h2>
+            <h2 className="text-sm font-medium text-gray-500">Notifications</h2>
             <p className="text-3xl font-bold text-gray-900">5</p>
           </CardContent>
         </Card>
@@ -273,72 +277,112 @@ export default function ReportPage() {
           </div>
 
           {/* Table */}
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>No</TableHead>
-                <TableHead>Project</TableHead>
-                <TableHead>Owner</TableHead>
-                <TableHead>Start Date</TableHead>
-                <TableHead>End Date</TableHead>
-                <TableHead>Task</TableHead>
-                <TableHead>Due Date</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Assignee</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {currentData.map((row) => (
-                <TableRow
-                  key={`row-${row.project.id}-${row.task?.id ?? "empty"}`}
-                >
-                  <TableCell>{row.no}</TableCell>
-                  <TableCell className="font-semibold">
-                    {row.project.name}
-                  </TableCell>
-                  <TableCell>{row.project.owner.name}</TableCell>
-                  <TableCell>
-                    {new Date(row.project.startDate).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell>
-                    {new Date(row.project.endDate).toLocaleDateString()}
-                  </TableCell>
-
-                  {row.task ? (
-                    <>
-                      <TableCell>{row.task.title}</TableCell>
-                      <TableCell>
-                        {new Date(row.task.dueDate).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell>
-                        <span
-                          className={`px-2 py-1 rounded text-xs font-semibold ${
-                            row.task.status === "DONE"
-                              ? "bg-green-100 text-green-700"
-                              : row.task.status === "IN_PROGRESS"
-                              ? "bg-yellow-100 text-yellow-700"
-                              : "bg-gray-100 text-gray-700"
-                          }`}
-                        >
-                          {row.task.status}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        {row.task.assignee?.name ?? "Unassigned"}
-                      </TableCell>
-                    </>
-                  ) : (
-                    <TableCell
-                      colSpan={4}
-                      className="text-center text-gray-500 italic"
-                    >
-                      No tasks
-                    </TableCell>
-                  )}
+          {/* Table */}
+          <div className="overflow-x-auto">
+            <Table className="min-w-full border-collapse">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12 text-center whitespace-nowrap">
+                    No
+                  </TableHead>
+                  <TableHead className="whitespace-nowrap">Project</TableHead>
+                  <TableHead className="whitespace-nowrap">Owner</TableHead>
+                  <TableHead className="whitespace-nowrap">Task</TableHead>
+                  <TableHead className="whitespace-nowrap">
+                    Estimation Start
+                  </TableHead>
+                  <TableHead className="whitespace-nowrap">
+                    Estimation End
+                  </TableHead>
+                  <TableHead className="w-28 text-center whitespace-nowrap">
+                    Estimation Duration
+                  </TableHead>
+                  <TableHead className="whitespace-nowrap">
+                    Actual Start
+                  </TableHead>
+                  <TableHead className="whitespace-nowrap">
+                    Actual End
+                  </TableHead>
+                  <TableHead className="w-28 text-center whitespace-nowrap">
+                    Actual Duration
+                  </TableHead>
+                  <TableHead className="whitespace-nowrap">Status</TableHead>
+                  <TableHead className="whitespace-nowrap">Assignee</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {currentData.map((row) => (
+                  <TableRow
+                    key={`row-${row.project.id}-${row.task?.id ?? "empty"}`}
+                  >
+                    <TableCell className="text-center">{row.no}</TableCell>
+                    <TableCell className="font-semibold">
+                      {row.project.name}
+                    </TableCell>
+                    <TableCell>{row.project.owner.name}</TableCell>
+
+                    {row.task ? (
+                      <>
+                        <TableCell>{row.task.title}</TableCell>
+                        <TableCell>
+                          {new Date(row.task.startDate).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell>
+                          {new Date(row.task.dueDate).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {row.task.estDuration}
+                        </TableCell>
+                        <TableCell>
+                          {row.task.actualStart &&
+                          row.task.actualStart !== "1/1/1970"
+                            ? new Date(
+                                row.task.actualStart
+                              ).toLocaleDateString()
+                            : "-"}
+                        </TableCell>
+                        <TableCell>
+                          {row.task.actualEnd &&
+                          row.task.actualEnd !== "1/1/1970"
+                            ? new Date(row.task.actualEnd).toLocaleDateString()
+                            : "-"}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {row.task.actualDuration &&
+                          row.task.actualDuration !== "1/1/1970"
+                            ? row.task.actualDuration
+                            : "-"}
+                        </TableCell>
+                        <TableCell>
+                          <span
+                            className={`px-2 py-1 rounded text-xs font-semibold ${
+                              row.task.status === "DONE"
+                                ? "bg-green-100 text-green-700"
+                                : row.task.status === "IN_PROGRESS"
+                                ? "bg-yellow-100 text-yellow-700"
+                                : "bg-gray-100 text-gray-700"
+                            }`}
+                          >
+                            {row.task.status}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          {row.task.assignee?.name ?? "Unassigned"}
+                        </TableCell>
+                      </>
+                    ) : (
+                      <TableCell
+                        colSpan={9}
+                        className="text-center text-gray-500 italic"
+                      >
+                        No tasks
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
 
           {/* Pagination */}
           {totalPages > 1 && (
