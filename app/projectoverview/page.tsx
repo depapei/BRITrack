@@ -3,6 +3,9 @@ import { useEffect, useState } from "react";
 import Calendar from "@/components/Calender";
 import { Card, CardContent } from "@/components/ui/Card";
 import TaskModal from "@/components/TaskModal";
+import Link from "next/link"; // ⬅️ buat routing
+import { FolderIcon } from "@heroicons/react/24/outline"; // ⬅️ buat icon folder
+
 import {
   BarChart,
   Bar,
@@ -123,14 +126,16 @@ export default function ProjectOverviewPage() {
 
       {/* Calendar + Progress */}
       <div className="grid md:grid-cols-2 gap-6">
-        <Card>
-          <CardContent className="p-4">
+        {/* Calendar */}
+        <div className="bg-white p-5 rounded-xl shadow h-full flex">
+          <CardContent className="p-4 w-full">
             <Calendar />
           </CardContent>
-        </Card>
+        </div>
 
-        <Card>
-          <CardContent className="p-4">
+        {/* Project progress */}
+        <div className="bg-white p-5 rounded-xl shadow h-full flex">
+          <CardContent className="p-4 w-full">
             <h3 className="font-semibold mb-4">Project progress</h3>
             <ResponsiveContainer width="100%" height={250}>
               <BarChart
@@ -162,9 +167,7 @@ export default function ProjectOverviewPage() {
                 />
                 <YAxis dataKey="name" type="category" />
                 <Tooltip content={<CustomTooltip />} />
-                {/* Invisible offset */}
                 <Bar dataKey="startOffset" stackId="a" fill="transparent" />
-                {/* Duration bar */}
                 <Bar dataKey="duration" stackId="a">
                   {ganttData.map((d, i) => (
                     <rect key={i} fill={d.color} />
@@ -173,59 +176,91 @@ export default function ProjectOverviewPage() {
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
-        </Card>
+        </div>
       </div>
 
-      {/* Project Directory */}
-      <Card>
-        <CardContent className="p-4">
+      {/* Row 2: Project directory + Tasks Board */}
+      <div className="grid lg:grid-cols-4 gap-6">
+        {/* Project Directory */}
+        <div className="bg-white p-5 rounded-xl shadow">
           <h3 className="font-semibold mb-4">Project directory</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {projects.flatMap((p) =>
-              p.members.map((m) => (
-                <div
-                  key={`${p.id}-${m.user.id}`}
-                  className="flex flex-col items-center p-3 border rounded-lg"
+          <ul className="space-y-3">
+            {loading ? (
+              <p className="text-gray-400 text-sm">Loading projects...</p>
+            ) : projects.length > 0 ? (
+              projects.map((p) => (
+                <li
+                  key={p.id}
+                  className="flex justify-between items-center border-b pb-2"
                 >
-                  <img
-                    src={`https://i.pravatar.cc/100?u=${m.user.email}`}
-                    className="w-12 h-12 rounded-full mb-2"
-                    alt={m.user.name}
-                  />
-                  <p className="font-medium">{m.user.name}</p>
-                  <p className="text-xs text-gray-500">{m.user.email}</p>
-                  <p className="text-xs mt-1 text-blue-600">{p.name}</p>
-                </div>
-              ))
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Task Board */}
-      <div className="grid md:grid-cols-3 gap-6">
-        {Object.entries(groupedTasks).map(([status, list]) => (
-          <Card key={status}>
-            <CardContent className="p-4">
-              <h3 className="font-semibold mb-4">{status}</h3>
-              <div className="space-y-3">
-                {list.map((task) => (
-                  <div
-                    key={task.id}
-                    className="p-3 rounded-lg border bg-white shadow-sm cursor-pointer hover:bg-gray-50"
-                    onClick={() => setSelectedTask(task)}
+                  <Link
+                    href={`/projectoverview/${p.id}`}
+                    className="flex items-center gap-2 hover:underline"
                   >
-                    <p className="font-medium">{task.title}</p>
-                    <p className="text-xs text-gray-500">
-                      Project: {task.project?.name}
-                    </p>
-                    <p className="text-xs text-gray-400">Due: {task.dueDate}</p>
-                  </div>
+                    <FolderIcon className="w-5 h-5 text-gray-400" />
+                    <span>{p.name}</span>
+                  </Link>
+                </li>
+              ))
+            ) : (
+              <p className="text-gray-400 text-sm">No projects yet</p>
+            )}
+          </ul>
+        </div>
+
+        {/* Tasks Board (To Do, In Progress, Done) */}
+        <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* To Do */}
+          <div className="bg-white p-5 rounded-xl shadow flex flex-col">
+            <h3 className="font-semibold mb-4 text-gray-700">To Do</h3>
+            <ul className="space-y-2 flex-1 overflow-y-auto">
+              {tasks
+                .filter((t) => t.status === "TODO")
+                .map((t) => (
+                  <li
+                    key={t.id}
+                    className="p-2 rounded-md bg-gray-100 text-sm text-gray-700"
+                  >
+                    {t.title}
+                  </li>
                 ))}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+            </ul>
+          </div>
+
+          {/* In Progress */}
+          <div className="bg-white p-5 rounded-xl shadow flex flex-col">
+            <h3 className="font-semibold mb-4 text-yellow-600">In Progress</h3>
+            <ul className="space-y-2 flex-1 overflow-y-auto">
+              {tasks
+                .filter((t) => t.status === "IN_PROGRESS")
+                .map((t) => (
+                  <li
+                    key={t.id}
+                    className="p-2 rounded-md bg-yellow-50 text-sm text-yellow-700"
+                  >
+                    {t.title}
+                  </li>
+                ))}
+            </ul>
+          </div>
+
+          {/* Done */}
+          <div className="bg-white p-5 rounded-xl shadow flex flex-col">
+            <h3 className="font-semibold mb-4 text-green-600">Done</h3>
+            <ul className="space-y-2 flex-1 overflow-y-auto">
+              {tasks
+                .filter((t) => t.status === "DONE")
+                .map((t) => (
+                  <li
+                    key={t.id}
+                    className="p-2 rounded-md bg-green-50 text-sm text-green-700"
+                  >
+                    {t.title}
+                  </li>
+                ))}
+            </ul>
+          </div>
+        </div>
       </div>
 
       {/* Task Modal */}
