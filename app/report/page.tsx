@@ -200,81 +200,115 @@ export default function ReportPage() {
         </div>
       </div>
 
-      {/* === Summary with Radial === */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* Projects */}
-        <Card className="rounded-2xl shadow-md flex flex-col items-center justify-center">
-          <CardContent className="p-6 flex flex-col items-center">
-            <div className="p-3 rounded-full bg-blue-100 text-blue-600 mb-2">
-              <FolderKanban size={28} />
-            </div>
-            <h2 className="text-sm font-medium text-gray-500">
-              Total Projects
-            </h2>
-            <p className="text-3xl font-bold text-gray-900">
-              {projects.length}
-            </p>
-          </CardContent>
-        </Card>
+      {/* === Summary Section === */}
+      <div className="flex justify-center w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 w-full max-w-6xl">
+          {/* Projects */}
+          <Card className="rounded-2xl shadow-md flex flex-col items-center justify-center h-60">
+            <CardContent className="p-6 flex flex-col items-center justify-center h-full">
+              <div className="p-3 rounded-full bg-blue-100 text-blue-600 mb-2">
+                <FolderKanban size={28} />
+              </div>
+              <h2 className="text-sm font-medium text-gray-500 text-center">
+                Total Projects
+              </h2>
+              <p className="text-3xl font-bold text-gray-900">
+                {projects.length}
+              </p>
+            </CardContent>
+          </Card>
 
-        {/* Tasks Radial */}
-        <Card className="rounded-2xl shadow-md">
-          <CardContent className="p-6">
-            <h2 className="text-sm font-medium text-gray-500 mb-2">
-              Tasks Overview
-            </h2>
-            <div className="w-full h-40">
-              <ResponsiveContainer>
-                <PieChart>
-                  <Pie
-                    data={chartData}
-                    innerRadius={40}
-                    outerRadius={70}
-                    paddingAngle={3}
-                    dataKey="value"
-                  >
-                    {chartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="flex justify-around mt-2 text-sm">
-              {chartData.map((d) => (
-                <div key={d.name} className="flex items-center gap-1">
-                  <span
-                    className="inline-block w-3 h-3 rounded-full"
-                    style={{ backgroundColor: d.color }}
-                  />
-                  {d.name} ({d.value})
+          {/* Tasks Radial (span 2 col) */}
+          <Card className="rounded-2xl shadow-md flex flex-col items-center justify-center h-60 lg:col-span-2">
+            <CardContent className="p-6 flex flex-row items-center justify-center gap-6 h-full w-full">
+              <h2 className="text-sm font-medium text-gray-500 w-1/5 text-center">
+                Tasks Overview
+              </h2>
+              <div className="w-1/2 h-44 flex items-center justify-center">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={chartData}
+                      innerRadius={50}
+                      outerRadius={80}
+                      paddingAngle={3}
+                      dataKey="value"
+                    >
+                      {chartData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="w-1/3 h-40 flex flex-col justify-center space-y-2 text-sm">
+                {chartData.map((d) => (
+                  <div key={d.name} className="flex items-center gap-2">
+                    <span
+                      className="inline-block w-3 h-3 rounded-full"
+                      style={{ backgroundColor: d.color }}
+                    />
+                    <span>{`${d.name} (${d.value})`}</span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Upcoming Deadlines */}
+          {/* Top Projects (Progress Bar) */}
+<Card className="rounded-2xl shadow-md h-60 flex flex-col">
+  <CardContent className="p-6 flex flex-col h-full">
+    <h2 className="text-sm font-medium text-gray-500 mb-4">
+      Top Projects
+    </h2>
+    <div className="flex-1 overflow-y-auto space-y-3">
+      {projects.length > 0 ? (
+        projects
+          .slice(0, 5) // ambil 5 project teratas
+          .map((project) => {
+            // Hitung progress dari tasks
+            const totalTasks = project.tasks?.length || 0;
+            const completedTasks =
+              project.tasks?.filter((t) => t.status === "DONE").length || 0;
+            const progress =
+              totalTasks > 0
+                ? Math.round((completedTasks / totalTasks) * 100)
+                : 0;
+
+            return (
+              <div key={project.id}>
+                <div className="flex justify-between mb-1 text-sm">
+                  <span className="font-medium text-gray-700">
+                    {project.name}
+                  </span>
+                  <span className="text-gray-500">{progress}%</span>
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div
+                    className={`h-2 rounded-full transition-all duration-500 ${
+                      progress < 40
+                        ? "bg-red-500"
+                        : progress < 80
+                        ? "bg-yellow-500"
+                        : "bg-green-500"
+                    }`}
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })
+      ) : (
+        <p className="text-gray-400 italic text-center">
+          No projects available
+        </p>
+      )}
+    </div>
+  </CardContent>
+</Card>
 
-        {/* Team */}
-        <Card className="rounded-2xl shadow-md flex flex-col items-center justify-center">
-          <CardContent className="p-6 flex flex-col items-center">
-            <div className="p-3 rounded-full bg-yellow-100 text-yellow-600 mb-2">
-              <Users size={28} />
-            </div>
-            <h2 className="text-sm font-medium text-gray-500">Team Size</h2>
-            <p className="text-3xl font-bold text-gray-900">14</p>
-          </CardContent>
-        </Card>
-
-        {/* Notifications */}
-        <Card className="rounded-2xl shadow-md flex flex-col items-center justify-center">
-          <CardContent className="p-6 flex flex-col items-center">
-            <div className="p-3 rounded-full bg-red-100 text-red-600 mb-2">
-              <Bell size={28} />
-            </div>
-            <h2 className="text-sm font-medium text-gray-500">Notifications</h2>
-            <p className="text-3xl font-bold text-gray-900">5</p>
-          </CardContent>
-        </Card>
+        </div>
       </div>
 
       {/* Table Section */}
@@ -339,7 +373,7 @@ export default function ReportPage() {
                   <TableHead className="w-12 text-center whitespace-nowrap">
                     No
                   </TableHead>
-                 
+
                   <TableHead className="whitespace-nowrap">Project</TableHead>
                   <TableHead className="whitespace-nowrap">PIC</TableHead>
                   <TableHead className="whitespace-nowrap">Task</TableHead>
@@ -373,7 +407,7 @@ export default function ReportPage() {
                     <TableCell className="text-center">
                       {(page - 1) * pageSize + idx + 1}
                     </TableCell>
-                   
+
                     <TableCell className="font-semibold">
                       {row.project.name}
                     </TableCell>
