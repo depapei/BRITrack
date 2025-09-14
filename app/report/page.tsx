@@ -18,13 +18,12 @@ type Task = {
   id: number;
   title: string;
   startDate: string;
-
   status: "DONE" | "IN_PROGRESS" | "TODO";
   dueDate: string;
-  estDuration: string; 
+  estDuration: string; // in minutes
   actualDuration: string;
   actualStart: string;
-  actualEnd: string;// in minute
+  actualEnd: string;
   assignee?: {
     name: string;
   } | null;
@@ -41,15 +40,50 @@ type Project = {
     email: string;
   };
   tasks: Task[];
+  members: {
+    user: {
+      id: number;
+      name: string;
+      email: string;
+    };
+  }[];
 };
 
 type FlatRow = {
-  no: number;
-  project: Project & { no: number };
+  project: Project;
   task: Task | null;
-  isFirstRow: boolean;
   taskCount: number;
 };
+
+// === Helper functions ===
+function formatDateTime(dateStr?: string) {
+  if (!dateStr) return "-";
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) return "-";
+  return date.toLocaleString("id-ID", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
+
+function formatDuration(minutesStr?: string) {
+  if (!minutesStr) return "-";
+  const minutes = parseInt(minutesStr, 10);
+  if (isNaN(minutes)) return "-";
+
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  const secs = 0;
+
+  return `${String(hours).padStart(2, "0")}:${String(mins).padStart(
+    2,
+    "0"
+  )}:${String(secs).padStart(2, "0")} jam`;
+}
 
 export default function ReportPage() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -58,6 +92,7 @@ export default function ReportPage() {
   const [statusFilter, setStatusFilter] = useState<
     "ALL" | "DONE" | "IN_PROGRESS" | "TODO"
   >("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     let isMounted = true;
@@ -77,40 +112,49 @@ export default function ReportPage() {
     };
   }, []);
 
-  // tambahkan nomor project
-  const projectsWithNo = projects.map((p, idx) => ({
-    ...p,
-    no: idx + 1,
-  }));
-
   // flatten project + task
-  const flatData: FlatRow[] = projectsWithNo.flatMap((project) =>
+  const flatData: FlatRow[] = projects.flatMap((project) =>
     project.tasks.length > 0
       ? project.tasks.map(
-          (task, tIdx): FlatRow => ({
-            no: project.no,
+          (task): FlatRow => ({
             project,
             task,
-            isFirstRow: tIdx === 0,
             taskCount: project.tasks.length,
           })
         )
       : [
           {
-            no: project.no,
             project,
             task: null,
-            isFirstRow: true,
             taskCount: 1,
           },
         ]
   );
 
   // filter berdasarkan status
-  const filteredData =
+  let filteredData =
     statusFilter === "ALL"
       ? flatData
       : flatData.filter((row) => row.task?.status === statusFilter);
+
+  // filter berdasarkan search
+  if (searchQuery.trim() !== "") {
+    const lower = searchQuery.toLowerCase();
+    filteredData = filteredData.filter((row) => {
+      const projectName = row.project.name.toLowerCase();
+      const projectId = String(row.project.id);
+      const taskTitle = row.task?.title?.toLowerCase() ?? "";
+      const members = row.project.members
+        .map((m) => m.user.name.toLowerCase())
+        .join(", ");
+      return (
+        projectName.includes(lower) ||
+        projectId.includes(lower) ||
+        taskTitle.includes(lower) ||
+        members.includes(lower)
+      );
+    });
+  }
 
   const totalPages = Math.ceil(filteredData.length / pageSize);
   const currentData = filteredData.slice(
@@ -236,10 +280,21 @@ export default function ReportPage() {
       {/* Table Section */}
       <Card className="rounded-2xl shadow-md">
         <CardContent className="p-4">
-          {/* Filter dan page size */}
-          <div className="flex items-center justify-between mb-4">
+          {/* Filter, search, dan page size */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-4">
             <h2 className="text-lg font-bold">Project & Task Report</h2>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              {/* Search */}
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search project, ID, task, or member..."
+                className="border rounded-md px-3 py-1 text-sm w-64"
+              />
               {/* Filter status */}
               <div className="flex items-center gap-2">
                 <span className="text-sm text-gray-600">Status:</span>
@@ -277,7 +332,6 @@ export default function ReportPage() {
           </div>
 
           {/* Table */}
-          {/* Table */}
           <div className="overflow-x-auto">
             <Table className="min-w-full border-collapse">
               <TableHeader>
@@ -285,8 +339,9 @@ export default function ReportPage() {
                   <TableHead className="w-12 text-center whitespace-nowrap">
                     No
                   </TableHead>
+                 
                   <TableHead className="whitespace-nowrap">Project</TableHead>
-                  <TableHead className="whitespace-nowrap">Owner</TableHead>
+                  <TableHead className="whitespace-nowrap">PIC</TableHead>
                   <TableHead className="whitespace-nowrap">Task</TableHead>
                   <TableHead className="whitespace-nowrap">
                     Estimation Start
@@ -307,50 +362,55 @@ export default function ReportPage() {
                     Actual Duration
                   </TableHead>
                   <TableHead className="whitespace-nowrap">Status</TableHead>
-                  <TableHead className="whitespace-nowrap">Assignee</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {currentData.map((row) => (
+                {currentData.map((row, idx) => (
                   <TableRow
                     key={`row-${row.project.id}-${row.task?.id ?? "empty"}`}
                   >
-                    <TableCell className="text-center">{row.no}</TableCell>
+                    {/* Nomor urut (berdasarkan pagination) */}
+                    <TableCell className="text-center">
+                      {(page - 1) * pageSize + idx + 1}
+                    </TableCell>
+                   
                     <TableCell className="font-semibold">
                       {row.project.name}
                     </TableCell>
-                    <TableCell>{row.project.owner.name}</TableCell>
+                    <TableCell>
+                      {row.project.members.length > 0
+                        ? row.project.members.map((m) => m.user.name).join(", ")
+                        : row.project.owner?.name}
+                    </TableCell>
 
                     {row.task ? (
                       <>
                         <TableCell>{row.task.title}</TableCell>
                         <TableCell>
-                          {new Date(row.task.startDate).toLocaleDateString()}
+                          {formatDateTime(row.task.startDate)}
                         </TableCell>
                         <TableCell>
-                          {new Date(row.task.dueDate).toLocaleDateString()}
+                          {formatDateTime(row.task.dueDate)}
                         </TableCell>
                         <TableCell className="text-center">
-                          {row.task.estDuration}
+                          {formatDuration(row.task.estDuration)}
                         </TableCell>
                         <TableCell>
                           {row.task.actualStart &&
                           row.task.actualStart !== "1/1/1970"
-                            ? new Date(
-                                row.task.actualStart
-                              ).toLocaleDateString()
+                            ? formatDateTime(row.task.actualStart)
                             : "-"}
                         </TableCell>
                         <TableCell>
                           {row.task.actualEnd &&
                           row.task.actualEnd !== "1/1/1970"
-                            ? new Date(row.task.actualEnd).toLocaleDateString()
+                            ? formatDateTime(row.task.actualEnd)
                             : "-"}
                         </TableCell>
                         <TableCell className="text-center">
                           {row.task.actualDuration &&
                           row.task.actualDuration !== "1/1/1970"
-                            ? row.task.actualDuration
+                            ? formatDuration(row.task.actualDuration)
                             : "-"}
                         </TableCell>
                         <TableCell>
@@ -365,9 +425,6 @@ export default function ReportPage() {
                           >
                             {row.task.status}
                           </span>
-                        </TableCell>
-                        <TableCell>
-                          {row.task.assignee?.name ?? "Unassigned"}
                         </TableCell>
                       </>
                     ) : (

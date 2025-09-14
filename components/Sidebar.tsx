@@ -8,7 +8,8 @@ import {
   PlusSquare,
   Settings,
   LogOut,
-  Menu,
+  ChevronRight,
+  ChevronLeft,
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -56,87 +57,76 @@ export default function Sidebar() {
   return (
     <aside
       className={cn(
-        "fixed left-0 top-0 h-screen bg-[#18213A] text-white flex flex-col justify-between shadow-lg transition-all duration-300 z-50",
-        isOpen ? "w-64" : "w-20"
+        "fixed left-0 top-0 h-screen bg-[#18213A] text-white flex flex-col justify-between shadow-xl transition-all duration-300 ease-in-out z-50",
+        isOpen ? "w-64" : "w-16"
       )}
     >
-      {/* Top: Logo + Toggle */}
-      <div>
-        <div
+      {/* Logo */}
+      <div
+        className={cn(
+          "flex items-center border-b border-[#243055] h-16 transition-all duration-300 ease-in-out",
+          isOpen ? "px-4 justify-start gap-2" : "justify-center"
+        )}
+      >
+        <div className="flex items-center justify-center bg-[#243055] rounded-md p-2">
+          <img
+            src="/bri-l.png"
+            alt="Logo"
+            className={cn(
+              "transition-all duration-300 ease-in-out",
+              isOpen ? "w-8 h-8" : "w-6 h-6"
+            )}
+          />
+        </div>
+        <span
           className={cn(
-            "flex flex-col items-center border-b border-[#243055] transition-all duration-300",
-            isOpen ? "flex-row justify-between h-16 px-4" : "py-4"
+            "font-bold text-lg tracking-wide transition-all duration-300 ease-in-out",
+            isOpen ? "opacity-100 w-auto" : "opacity-0 w-0 overflow-hidden"
           )}
         >
-          {/* Logo Section */}
-          <div
-            className={cn(
-              "flex items-center transition-all duration-300",
-              isOpen ? "gap-2" : "flex-col gap-2"
-            )}
-          >
-            <div
-              className={cn(
-                "flex items-center justify-center bg-[#243055] rounded-lg",
-                isOpen ? "p-1" : "p-2"
-              )}
-            >
-              <img src="/bri-l.png" alt="Logo" className="w-7 h-7" />
-            </div>
-            {isOpen && (
-              <span className="font-bold text-lg tracking-wide">Britrack</span>
-            )}
-          </div>
-
-          {/* Toggle Button */}
-          {isOpen ? (
-            <button
-              onClick={() => setIsOpen(false)}
-              className="p-2 rounded-md hover:bg-[#243055] transition"
-            >
-              <Menu size={20} />
-            </button>
-          ) : (
-            <button
-              onClick={() => setIsOpen(true)}
-              className="mt-3 p-2 rounded-md hover:bg-[#243055] transition"
-            >
-              <Menu size={20} />
-            </button>
-          )}
-        </div>
-
-        {/* Menu Items */}
-        <nav className="flex flex-col space-y-1 px-2 mt-4">
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            const active = currentPath === item.href;
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                className={cn(
-                  "flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-[#243055] text-orange-400"
-                    : "text-gray-300 hover:bg-[#243055] hover:text-white",
-                  isOpen ? "gap-3 justify-start" : "justify-center"
-                )}
-              >
-                <Icon size={20} />
-                {isOpen && <span>{item.name}</span>}
-              </Link>
-            );
-          })}
-        </nav>
+          Britrack
+        </span>
       </div>
 
-      {/* Bottom: Settings + Logout */}
-      <div className="flex flex-col border-t border-[#243055] px-2 py-4 space-y-1">
+      {/* Menu Items */}
+      <nav className="flex flex-col space-y-2 px-2 mt-6">
+        {menuItems.map((item) => {
+          const Icon = item.icon;
+          const active = currentPath === item.href;
+          return (
+            <Link
+              key={item.name}
+              href={item.href}
+              className={cn(
+                "flex items-center rounded-lg px-2 py-2 text-sm font-medium transition-all duration-300 ease-in-out",
+                active
+                  ? "bg-[#243055] text-orange-400"
+                  : "text-gray-300 hover:bg-[#243055] hover:text-white",
+                isOpen ? "gap-3 justify-start" : "justify-center"
+              )}
+            >
+              <Icon size={20} />
+              <span
+                className={cn(
+                  "transition-all duration-300 ease-in-out",
+                  isOpen
+                    ? "opacity-100 w-auto"
+                    : "opacity-0 w-0 overflow-hidden"
+                )}
+              >
+                {item.name}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Settings + Logout */}
+      <div className="flex flex-col border-t border-[#243055] px-2 py-4 space-y-2">
         <Link
           href="/settings"
           className={cn(
-            "flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors",
+            "flex items-center rounded-lg px-2 py-2 text-sm font-medium transition-all duration-300 ease-in-out",
             currentPath === "/settings"
               ? "bg-[#243055] text-orange-400"
               : "text-gray-300 hover:bg-[#243055] hover:text-white",
@@ -144,19 +134,46 @@ export default function Sidebar() {
           )}
         >
           <Settings size={20} />
-          {isOpen && <span>Settings</span>}
+          <span
+            className={cn(
+              "transition-all duration-300 ease-in-out",
+              isOpen ? "opacity-100 w-auto" : "opacity-0 w-0 overflow-hidden"
+            )}
+          >
+            Settings
+          </span>
         </Link>
         <button
           onClick={logout}
           className={cn(
-            "flex items-center rounded-md px-3 py-2 text-sm font-medium text-gray-300 hover:bg-[#243055] hover:text-white transition-colors",
+            "flex items-center rounded-lg px-2 py-2 text-sm font-medium text-gray-300 hover:bg-[#243055] hover:text-white transition-all duration-300 ease-in-out",
             isOpen ? "gap-3 justify-start" : "justify-center"
           )}
         >
           <LogOut size={20} />
-          {isOpen && <span>Logout</span>}
+          <span
+            className={cn(
+              "transition-all duration-300 ease-in-out",
+              isOpen ? "opacity-100 w-auto" : "opacity-0 w-0 overflow-hidden"
+            )}
+          >
+            Logout
+          </span>
         </button>
       </div>
+
+      {/* Toggle Button */}
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className={cn(
+          "absolute top-1/2 -right-4 transform -translate-y-1/2",
+          "w-8 h-8 flex items-center justify-center rounded-full shadow-lg",
+          "bg-[#243055] border border-[#2A3B6A] text-white",
+          "hover:bg-[#2A3B6A] hover:scale-110 transition-all duration-200 ease-in-out"
+        )}
+      >
+        {isOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+      </button>
     </aside>
   );
 }

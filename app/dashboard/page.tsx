@@ -5,6 +5,7 @@ import Calendar from "@/components/Calender";
 import { ChevronRight } from "lucide-react";
 import { FolderIcon } from "@heroicons/react/24/outline";
 import TeamDirectory from "@/components/TeamDirectory";
+import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 
 export default function Dashboard() {
   const [projects, setProjects] = useState<any[]>([]);
@@ -53,6 +54,19 @@ export default function Dashboard() {
     if (r.ok) load();
   }
 
+  // ====== Data untuk chart tasks ======
+  const doneTasks = tasks.filter((t: any) => t.status === "DONE").length;
+  const inProgressTasks = tasks.filter(
+    (t: any) => t.status === "IN_PROGRESS"
+  ).length;
+  const todoTasks = tasks.filter((t: any) => t.status === "TODO").length;
+
+  const chartData = [
+    { name: "Done", value: doneTasks, color: "#22c55e" },
+    { name: "In Progress", value: inProgressTasks, color: "#eab308" },
+    { name: "Todo", value: todoTasks, color: "#6b7280" },
+  ];
+
   return (
     <div className="min-h-screen bg-gray-50 p-8 space-y-8">
       {/* Header */}
@@ -66,7 +80,11 @@ export default function Dashboard() {
           <div>
             <h1 className="text-2xl font-bold">
               Welcome,{" "}
-              {!loadingUser ? (user ? `${user.name}!` : "Unknown User") : "Loading..."}
+              {!loadingUser
+                ? user
+                  ? `${user.name}!`
+                  : "Unknown User"
+                : "Loading..."}
             </h1>
             <p className="text-gray-500">Here is your agenda for today</p>
           </div>
@@ -103,7 +121,9 @@ export default function Dashboard() {
                     <input type="checkbox" className="w-4 h-4" />
                     <span>{t.title}</span>
                   </div>
-                  <span className="text-pink-500 text-xs font-medium">• Today</span>
+                  <span className="text-pink-500 text-xs font-medium">
+                    • Today
+                  </span>
                 </li>
               ))
             ) : (
@@ -113,7 +133,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Row 2: Project directory + Notifications + Team */}
+      {/* Row 2: Project directory + Tasks chart + Team */}
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Project Directory */}
         <div className="bg-white p-5 rounded-xl shadow">
@@ -155,47 +175,36 @@ export default function Dashboard() {
           </ul>
         </div>
 
-        {/* New Comments */}
-        <div className="bg-white p-5 rounded-xl shadow flex flex-col justify-between">
-          <h3 className="font-semibold mb-4">New comments</h3>
-          <ul className="space-y-3">
-            {loadingNotifs ? (
-              <p className="text-gray-400 text-sm">Loading comments...</p>
-            ) : notifs.length > 0 ? (
-              notifs.map((n) => (
-                <li
-                  key={n.id}
-                  className="flex justify-between items-center bg-gray-50 p-3 rounded-lg"
+        {/* Tasks Overview Chart */}
+        <div className="bg-white p-5 rounded-xl shadow">
+          <h3 className="font-semibold mb-4">Tasks Overview</h3>
+          <div className="w-full h-56">
+            <ResponsiveContainer>
+              <PieChart>
+                <Pie
+                  data={chartData}
+                  innerRadius={50}
+                  outerRadius={80}
+                  paddingAngle={3}
+                  dataKey="value"
                 >
-                  <div className="flex items-center gap-3">
-                    <img
-                      src="https://i.pravatar.cc/40"
-                      className="w-8 h-8 rounded-full"
-                      alt="Avatar"
-                    />
-                    <div>
-                      <p className="text-sm font-medium">{n.message}</p>
-                      <p className="text-xs text-gray-500">{n.project_name}</p>
-                    </div>
-                  </div>
-                  <ChevronRight size={16} className="text-gray-400" />
-                </li>
-              ))
-            ) : (
-              <p className="text-gray-400 text-sm">No comments yet</p>
-            )}
-          </ul>
-
-          <div className="flex gap-2 mt-4 flex-wrap">
-            <span className="px-3 py-1 text-xs rounded-lg bg-purple-100 text-purple-600">
-              #Research Survey design
-            </span>
-            <span className="px-3 py-1 text-xs rounded-lg bg-green-100 text-green-600">
-              #Strategy SWOT analysis
-            </span>
-            <span className="px-3 py-1 text-xs rounded-lg bg-yellow-100 text-yellow-600">
-              #Operations Structure design
-            </span>
+                  {chartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="flex justify-around mt-4 text-sm">
+            {chartData.map((d) => (
+              <div key={d.name} className="flex items-center gap-2">
+                <span
+                  className="inline-block w-3 h-3 rounded-full"
+                  style={{ backgroundColor: d.color }}
+                />
+                {d.name} ({d.value})
+              </div>
+            ))}
           </div>
         </div>
 

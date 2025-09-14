@@ -182,7 +182,7 @@ export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
       </div>
 
       {/* Assignee */}
-      <div>
+      {/* <div>
         <label className="block font-medium mb-1">Ditugaskan ke</label>
         <select
           className="w-full border border-blue-900 rounded-lg p-3"
@@ -196,7 +196,7 @@ export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
             </option>
           ))}
         </select>
-      </div>
+      </div> */}
 
       <button
         type="submit"

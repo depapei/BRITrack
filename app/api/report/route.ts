@@ -4,7 +4,18 @@ import { prisma } from "@/lib/prisma";
 export async function GET() {
   const projects = await prisma.project.findMany({
     include: {
-      owner: true,
+      // kalau masih mau simpan PIC utama
+      owner: {
+        select: { id: true, name: true, email: true },
+      },
+      // tambahin project members
+      members: {
+        include: {
+          user: {
+            select: { id: true, name: true, email: true },
+          },
+        },
+      },
       tasks: {
         include: {
           assignee: {
