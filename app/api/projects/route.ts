@@ -6,7 +6,12 @@ import { projectSchema } from "@/lib/validators";
 export async function GET() {
   const projects = await prisma.project.findMany({
     include: {
-      owner: { select: { name: true } },
+      owner: { select: { id: true, name: true } }, // ✅ owner sekarang valid
+      members: {
+        include: {
+          user: { select: { id: true, name: true } }, // ✅ tanpa image
+        },
+      },
     },
     orderBy: { createdAt: "desc" },
   });
@@ -21,7 +26,12 @@ export async function GET() {
       const done = stats.find((s) => s.status === "DONE")?._count.status || 0;
       const total = stats.reduce((sum, s) => sum + (s._count.status || 0), 0);
       const progress = total ? Math.round((done * 100) / total) : 0;
-      return { ...p, progress, owner_name: p.owner.name };
+
+      return {
+        ...p,
+        progress,
+        owner_name: p.owner.name,
+      };
     })
   );
 
