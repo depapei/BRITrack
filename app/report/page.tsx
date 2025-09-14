@@ -82,7 +82,7 @@ function formatDuration(minutesStr?: string) {
   return `${String(hours).padStart(2, "0")}:${String(mins).padStart(
     2,
     "0"
-  )}:${String(secs).padStart(2, "0")} jam`;
+  )}:${String(secs).padStart(2, "0")}`;
 }
 
 export default function ReportPage() {
