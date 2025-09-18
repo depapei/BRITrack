@@ -1,32 +1,25 @@
 "use client";
 import { useEffect, useState } from "react";
 import Calendar from "@/components/Calender";
-import { Card, CardContent } from "@/components/ui/Card";
-import TaskModal from "@/components/TaskModal";
-import Link from "next/link"; // ⬅️ buat routing
-import { FolderIcon } from "@heroicons/react/24/outline"; // ⬅️ buat icon folder
+import Link from "next/link";
+import { FolderIcon, EyeIcon } from "@heroicons/react/24/outline";
 import { withAuth } from "../config/with-auth";
+import ProjectPreviewModal from "@/components/ProjectPreviewModal";
+import { Chart } from "react-google-charts";
 
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
-const TZ = "Asia/Jakarta";
 
 type Project = {
   id: number;
   name: string;
+  description?: string;
+  startDate?: string;
+  endDate?: string;
   members: { user: { id: number; name: string; email: string } }[];
 };
 
@@ -43,7 +36,26 @@ const Dashboard = () => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+
+  const [isOpen, setIsOpen] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+
+  const openPreview = (p: Project) => {
+    setSelectedProject(p);
+    setIsOpen(true);
+  };
+  const closePreview = () => {
+    setIsOpen(false);
+    setSelectedProject(null);
+  };
+
+  // 🔹 Periode Gantt: Jan–Jun / Jul–Des
+  const [currentStartDate, setCurrentStartDate] = useState(
+    dayjs().month() < 6
+      ? dayjs().startOf("year")
+      : dayjs().month(6).startOf("month")
+  );
+  const currentEndDate = currentStartDate.add(5, "month").endOf("month");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -64,52 +76,72 @@ const Dashboard = () => {
 
   if (loading) return <p className="p-6">Loading...</p>;
 
-  const groupedTasks: Record<string, Task[]> = {
-    TODO: tasks.filter((t) => t.status === "TODO"),
-    IN_PROGRESS: tasks.filter((t) => t.status === "IN_PROGRESS"),
-    DONE: tasks.filter((t) => t.status === "DONE"),
-  };
+  // Filter project yang overlap periode 6 bulan
+  const visibleProjects = projects.filter((p) => {
+    if (!p.startDate || !p.endDate) return false;
+    const projectStart = dayjs(p.startDate);
+    const projectEnd = dayjs(p.endDate);
+    return (
+      projectEnd.isAfter(currentStartDate) &&
+      projectStart.isBefore(currentEndDate)
+    );
+  });
 
-  const colors: Record<string, string> = {
-    TODO: "#fbbf24", // kuning
-    IN_PROGRESS: "#3b82f6", // biru
-    DONE: "#22c55e", // hijau
-  };
+  // 🔹 Siapkan data chart
+  const chartData = [
+    [
+      { type: "string", label: "Project ID" },
+      { type: "string", label: "Project Name" },
+      { type: "date", label: "Start Date" },
+      { type: "date", label: "End Date" },
+      { type: "number", label: "Duration" },
+      { type: "number", label: "Percent Complete" },
+      { type: "string", label: "Dependencies" },
+    ],
+    ...(visibleProjects.length > 0
+      ? visibleProjects.map((p) => {
+          const projectTasks = tasks.filter((t) => t.project.id === p.id);
+          const percentComplete =
+            projectTasks.length === 0
+              ? 0
+              : (projectTasks.filter((t) => t.status === "DONE").length /
+                  projectTasks.length) *
+                100;
 
-  // 🔹 Data Gantt Chart
-  const ganttData = tasks
-    .filter((t) => t.startDate && t.dueDate)
-    .map((t) => {
-      const start = dayjs(t.startDate.replace(" WIB", "")).tz(TZ);
-      const end = dayjs(t.dueDate.replace(" WIB", "")).tz(TZ);
+          const start = p.startDate
+            ? dayjs(p.startDate).isBefore(currentStartDate)
+              ? currentStartDate.toDate()
+              : new Date(p.startDate)
+            : currentStartDate.toDate();
 
-      const startMonth = start.month(); // 0–11
-      const endMonth = end.month(); // 0–11
-      const duration = Math.max(1, endMonth - startMonth + 1);
+          const end = p.endDate
+            ? dayjs(p.endDate).isAfter(currentEndDate)
+              ? currentEndDate.toDate()
+              : new Date(p.endDate)
+            : currentEndDate.toDate();
 
-      return {
-        name: t.title,
-        project: t.project?.name || "No Project",
-        startOffset: startMonth,
-        duration,
-        color: colors[t.status],
-      };
-    });
-
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload;
-      return (
-        <div className="bg-white p-2 rounded shadow text-xs">
-          <p className="font-semibold">{data.name}</p>
-          <p className="text-slate-500">{data.project}</p>
-          <p>Start: {dayjs().month(data.startOffset).format("MMMM")}</p>
-          <p>Duration: {data.duration} month(s)</p>
-        </div>
-      );
-    }
-    return null;
-  };
+          return [
+            String(p.id),
+            p.name,
+            start,
+            end,
+            null,
+            percentComplete,
+            null,
+          ];
+        })
+      : [
+          [
+            "0",
+            "No Project",
+            currentStartDate.toDate(),
+            currentEndDate.toDate(),
+            null,
+            0,
+            null,
+          ],
+        ]),
+  ];
 
   return (
     <div className="p-6 space-y-8">
@@ -125,70 +157,68 @@ const Dashboard = () => {
         />
       </header>
 
-      {/* Calendar + Progress */}
+      {/* Calendar + Gantt Chart */}
       <div className="grid md:grid-cols-2 gap-6">
-        {/* Calendar */}
-        <div className="bg-white p-5 rounded-xl shadow h-full flex">
-          <CardContent className="p-4 w-full">
-            <Calendar />
-          </CardContent>
-        </div>
+        <Calendar />
 
-        {/* Project progress */}
-        <div className="bg-white p-5 rounded-xl shadow h-full flex">
-          <CardContent className="p-4 w-full">
-            <h3 className="font-semibold mb-4">Project progress</h3>
-            <ResponsiveContainer width="100%" height={250}>
-              <BarChart
-                data={ganttData}
-                layout="vertical"
-                margin={{ left: 80 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis
-                  type="number"
-                  domain={[0, 11]}
-                  ticks={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}
-                  tickFormatter={(m) =>
-                    [
-                      "Jan",
-                      "Feb",
-                      "Mar",
-                      "Apr",
-                      "May",
-                      "Jun",
-                      "Jul",
-                      "Aug",
-                      "Sep",
-                      "Oct",
-                      "Nov",
-                      "Dec",
-                    ][m]
-                  }
-                />
-                <YAxis dataKey="name" type="category" />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="startOffset" stackId="a" fill="transparent" />
-                <Bar dataKey="duration" stackId="a">
-                  {ganttData.map((d, i) => (
-                    <rect key={i} fill={d.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
+        <div className="bg-white p-5 rounded-xl shadow">
+          <h3 className="font-semibold mb-4">Project progress</h3>
+
+          {/* Navigation 6 bulan */}
+          <div className="flex justify-between items-center mb-2">
+            <button
+              onClick={() =>
+                setCurrentStartDate((prev) =>
+                  prev.month() < 6
+                    ? prev.subtract(1, "year").month(6)
+                    : prev.month(0)
+                )
+              }
+              className="px-3 py-1 bg-gray-200 rounded"
+            >
+              Previous
+            </button>
+            <span className="text-sm text-gray-600">
+              {currentStartDate.format("MMM YYYY")} - {currentEndDate.format("MMM YYYY")}
+            </span>
+            <button
+              onClick={() =>
+                setCurrentStartDate((prev) =>
+                  prev.month() < 6
+                    ? prev.month(6)
+                    : prev.add(1, "year").month(0)
+                )
+              }
+              className="px-3 py-1 bg-gray-200 rounded"
+            >
+              Next
+            </button>
+          </div>
+
+          <Chart
+            chartType="Gantt"
+            width="100%"
+            height={Math.max(visibleProjects.length * 40 + 50, 100)}
+            loader={<div>Loading Chart...</div>}
+            data={chartData}
+            options={{
+              gantt: {
+                trackHeight: 30,
+                labelStyle: { fontSize: 14 },
+                percentEnabled: true,
+              },
+            }}
+          />
         </div>
       </div>
 
-      {/* Row 2: Project directory + Tasks Board */}
+      {/* Project directory + Task board */}
       <div className="grid lg:grid-cols-4 gap-6">
         {/* Project Directory */}
         <div className="bg-white p-5 rounded-xl shadow">
           <h3 className="font-semibold mb-4">Project directory</h3>
           <ul className="space-y-3">
-            {loading ? (
-              <p className="text-gray-400 text-sm">Loading projects...</p>
-            ) : projects.length > 0 ? (
+            {projects.length > 0 ? (
               projects.map((p) => (
                 <li
                   key={p.id}
@@ -201,6 +231,12 @@ const Dashboard = () => {
                     <FolderIcon className="w-5 h-5 text-gray-400" />
                     <span>{p.name}</span>
                   </Link>
+                  <button
+                    onClick={() => openPreview(p)}
+                    className="flex items-center gap-1 text-blue-600 hover:text-blue-800 text-sm"
+                  >
+                    <EyeIcon className="w-4 h-4" />
+                  </button>
                 </li>
               ))
             ) : (
@@ -209,67 +245,69 @@ const Dashboard = () => {
           </ul>
         </div>
 
-        {/* Tasks Board (To Do, In Progress, Done) */}
+        {/* Tasks Board */}
         <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* To Do */}
-          <div className="bg-white p-5 rounded-xl shadow flex flex-col">
-            <h3 className="font-semibold mb-4 text-gray-700">To Do</h3>
-            <ul className="space-y-2 flex-1 overflow-y-auto">
-              {tasks
-                .filter((t) => t.status === "TODO")
-                .map((t) => (
-                  <li
-                    key={t.id}
-                    className="p-2 rounded-md bg-gray-100 text-sm text-gray-700"
-                  >
-                    {t.title}
-                  </li>
-                ))}
+          <div className="bg-blue-700 rounded-xl shadow flex flex-col text-white">
+            <div className="p-4 border-b border-white/20">
+              <h3 className="font-semibold">To Do</h3>
+            </div>
+            <ul className="space-y-2 flex-1 overflow-y-auto p-4">
+              {tasks.filter((t) => t.status === "TODO").map((t) => (
+                <li
+                  key={t.id}
+                  className="p-2 rounded-md bg-white/20 backdrop-blur-sm text-sm"
+                >
+                  {t.title}
+                </li>
+              ))}
             </ul>
           </div>
 
           {/* In Progress */}
-          <div className="bg-white p-5 rounded-xl shadow flex flex-col">
-            <h3 className="font-semibold mb-4 text-yellow-600">In Progress</h3>
-            <ul className="space-y-2 flex-1 overflow-y-auto">
-              {tasks
-                .filter((t) => t.status === "IN_PROGRESS")
-                .map((t) => (
-                  <li
-                    key={t.id}
-                    className="p-2 rounded-md bg-yellow-50 text-sm text-yellow-700"
-                  >
-                    {t.title}
-                  </li>
-                ))}
+          <div className="bg-orange-500 rounded-xl shadow flex flex-col text-white">
+            <div className="p-4 border-b border-white/20">
+              <h3 className="font-semibold">In Progress</h3>
+            </div>
+            <ul className="space-y-2 flex-1 overflow-y-auto p-4">
+              {tasks.filter((t) => t.status === "IN_PROGRESS").map((t) => (
+                <li
+                  key={t.id}
+                  className="p-2 rounded-md bg-white/20 backdrop-blur-sm text-sm"
+                >
+                  {t.title}
+                </li>
+              ))}
             </ul>
           </div>
 
           {/* Done */}
-          <div className="bg-white p-5 rounded-xl shadow flex flex-col">
-            <h3 className="font-semibold mb-4 text-green-600">Done</h3>
-            <ul className="space-y-2 flex-1 overflow-y-auto">
-              {tasks
-                .filter((t) => t.status === "DONE")
-                .map((t) => (
-                  <li
-                    key={t.id}
-                    className="p-2 rounded-md bg-green-50 text-sm text-green-700"
-                  >
-                    {t.title}
-                  </li>
-                ))}
+          <div className="bg-green-600 rounded-xl shadow flex flex-col text-white">
+            <div className="p-4 border-b border-white/20">
+              <h3 className="font-semibold">Done</h3>
+            </div>
+            <ul className="space-y-2 flex-1 overflow-y-auto p-4">
+              {tasks.filter((t) => t.status === "DONE").map((t) => (
+                <li
+                  key={t.id}
+                  className="p-2 rounded-md bg-white/20 backdrop-blur-sm text-sm"
+                >
+                  {t.title}
+                </li>
+              ))}
             </ul>
           </div>
         </div>
       </div>
 
-      {/* Task Modal */}
-      {selectedTask && (
-        <TaskModal task={selectedTask} onClose={() => setSelectedTask(null)} />
-      )}
+      {/* Project Preview Modal */}
+      <ProjectPreviewModal
+        isOpen={isOpen}
+        onClose={closePreview}
+        project={selectedProject}
+      />
     </div>
   );
-}
+};
 
-export default withAuth(Dashboard); 
+export default withAuth(Dashboard);

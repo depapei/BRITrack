@@ -179,9 +179,9 @@ const Dashboard = () => {
   );
 
   const chartData = [
-    { name: "Done", value: doneTasks, color: "#22c55e" },
-    { name: "In Progress", value: inProgressTasks, color: "#eab308" },
-    { name: "Todo", value: todoTasks, color: "#6b7280" },
+    { name: "To Do", value: todoTasks, color: "#1d4ed8" }, // biru bg-blue-700
+    { name: "In Progress", value: inProgressTasks, color: "#f97316" }, // oranye bg-orange-500
+    { name: "Done", value: doneTasks, color: "#16a34a" }, // hijau bg-green-600
   ];
 
   return (
@@ -258,57 +258,57 @@ const Dashboard = () => {
 
           {/* Upcoming Deadlines */}
           {/* Top Projects (Progress Bar) */}
-<Card className="rounded-2xl shadow-md h-60 flex flex-col">
-  <CardContent className="p-6 flex flex-col h-full">
-    <h2 className="text-sm font-medium text-gray-500 mb-4">
-      Top Projects
-    </h2>
-    <div className="flex-1 overflow-y-auto space-y-3">
-      {projects.length > 0 ? (
-        projects
-          .slice(0, 5) // ambil 5 project teratas
-          .map((project) => {
-            // Hitung progress dari tasks
-            const totalTasks = project.tasks?.length || 0;
-            const completedTasks =
-              project.tasks?.filter((t) => t.status === "DONE").length || 0;
-            const progress =
-              totalTasks > 0
-                ? Math.round((completedTasks / totalTasks) * 100)
-                : 0;
+          <Card className="rounded-2xl shadow-md h-60 flex flex-col">
+            <CardContent className="p-6 flex flex-col h-full">
+              <h2 className="text-sm font-medium text-gray-500 mb-4">
+                Top Projects
+              </h2>
+              <div className="flex-1 overflow-y-auto space-y-3">
+                {projects.length > 0 ? (
+                  projects
+                    .slice(0, 5) // ambil 5 project teratas
+                    .map((project) => {
+                      // Hitung progress dari tasks
+                      const totalTasks = project.tasks?.length || 0;
+                      const completedTasks =
+                        project.tasks?.filter((t) => t.status === "DONE")
+                          .length || 0;
+                      const progress =
+                        totalTasks > 0
+                          ? Math.round((completedTasks / totalTasks) * 100)
+                          : 0;
 
-            return (
-              <div key={project.id}>
-                <div className="flex justify-between mb-1 text-sm">
-                  <span className="font-medium text-gray-700">
-                    {project.name}
-                  </span>
-                  <span className="text-gray-500">{progress}%</span>
-                </div>
-                <div className="w-full bg-gray-200 rounded-full h-2">
-                  <div
-                    className={`h-2 rounded-full transition-all duration-500 ${
-                      progress < 40
-                        ? "bg-red-500"
-                        : progress < 80
-                        ? "bg-yellow-500"
-                        : "bg-green-500"
-                    }`}
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
+                      return (
+                        <div key={project.id}>
+                          <div className="flex justify-between mb-1 text-sm">
+                            <span className="font-medium text-gray-700">
+                              {project.name}
+                            </span>
+                            <span className="text-gray-500">{progress}%</span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div
+                              className={`h-2 rounded-full transition-all duration-500 ${
+                                progress < 40
+                                  ? "bg-red-500"
+                                  : progress < 80
+                                  ? "bg-yellow-500"
+                                  : "bg-green-500"
+                              }`}
+                              style={{ width: `${progress}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })
+                ) : (
+                  <p className="text-gray-400 italic text-center">
+                    No projects available
+                  </p>
+                )}
               </div>
-            );
-          })
-      ) : (
-        <p className="text-gray-400 italic text-center">
-          No projects available
-        </p>
-      )}
-    </div>
-  </CardContent>
-</Card>
-
+            </CardContent>
+          </Card>
         </div>
       </div>
 
@@ -498,6 +498,6 @@ const Dashboard = () => {
       </Card>
     </div>
   );
-}
+};
 
-export default withAuth(Dashboard); 
+export default withAuth(Dashboard);

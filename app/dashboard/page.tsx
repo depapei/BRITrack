@@ -13,7 +13,7 @@ const Dashboard = () => {
   const [tasks, setTasks] = useState<any[]>([]);
   const [notifs, setNotifs] = useState<any[]>([]);
   const [user, setUser] = useState<any>(null);
-  
+
   const [loadingProjects, setLoadingProjects] = useState(true);
   const [loadingTasks, setLoadingTasks] = useState(true);
   const [loadingNotifs, setLoadingNotifs] = useState(true);
@@ -63,9 +63,9 @@ const Dashboard = () => {
   const todoTasks = tasks.filter((t: any) => t.status === "TODO").length;
 
   const chartData = [
-    { name: "Done", value: doneTasks, color: "#22c55e" },
-    { name: "In Progress", value: inProgressTasks, color: "#eab308" },
-    { name: "Todo", value: todoTasks, color: "#6b7280" },
+    { name: "To Do", value: todoTasks, color: "#1d4ed8" }, // biru bg-blue-700
+    { name: "In Progress", value: inProgressTasks, color: "#f97316" }, // oranye bg-orange-500
+    { name: "Done", value: doneTasks, color: "#16a34a" }, // hijau bg-green-600
   ];
 
   return (
@@ -214,6 +214,6 @@ const Dashboard = () => {
       </div>
     </div>
   );
-}
+};
 
-export default withAuth(Dashboard)
+export default withAuth(Dashboard);
