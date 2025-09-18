@@ -12,7 +12,7 @@ export default function ProjectTeam({ members }: { members: Member[] }) {
 
   return (
     <div className="bg-white rounded-lg shadow p-6">
-      <h2 className="text-lg font-semibold mb-4">Project Team</h2>
+      <h2 className="text-lg font-semibold mb-4">Project PIC</h2>
       <ul className="divide-y divide-gray-200">
         {members.map((member) => (
           <li key={member.id} className="py-3 flex justify-between items-center">

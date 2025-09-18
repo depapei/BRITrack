@@ -7,8 +7,18 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   const id = Number(params.id);
-  const { title, description, status, startDate, dueDate, estDuration, assigneeId } =
-    await req.json();
+  const {
+    title,
+    description,
+    status,
+    startDate,
+    dueDate,
+    estDuration,
+    assigneeId,
+    actualStart,
+    actualEnd,
+    actualDuration,
+  } = await req.json();
 
   await prisma.task.update({
     where: { id },
@@ -20,10 +30,15 @@ export async function PUT(
       dueDate: new Date(dueDate),
       estDuration: estDuration || null,
       assigneeId: assigneeId || null,
+
+      // ✅ tambahan untuk actual fields
+      actualStart: actualStart ? new Date(actualStart) : null,
+      actualEnd: actualEnd ? new Date(actualEnd) : null,
+      actualDuration: actualDuration || null,
     },
   });
 
-  // cek due date ≤ 3 hari → bikin notifikasi
+  // cek due date ≤ 3 hari → bikin notifikasi (jangan diubah)
   if (status !== "DONE") {
     const task = await prisma.task.findUnique({ where: { id } });
     if (task) {
