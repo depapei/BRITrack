@@ -15,6 +15,7 @@ import { toZonedTime, formatInTimeZone } from "date-fns-tz";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
+import { withAuth } from "../config/with-auth";
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
@@ -39,7 +40,7 @@ const hours = Array.from(
   (_, i) => HOUR_START + i
 );
 
-export default function CalendarPage() {
+const Dashboard = () => {
   const [events, setEvents] = useState<Event[]>([]);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [view, setView] = useState<"Day" | "Week" | "Month">("Week");
@@ -423,3 +424,5 @@ export default function CalendarPage() {
     </div>
   );
 }
+
+export default withAuth(Dashboard);

@@ -6,13 +6,14 @@ import { ChevronRight } from "lucide-react";
 import { FolderIcon } from "@heroicons/react/24/outline";
 import TeamDirectory from "@/components/TeamDirectory";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+import { withAuth } from "../config/with-auth";
 
-export default function Dashboard() {
+const Dashboard = () => {
   const [projects, setProjects] = useState<any[]>([]);
   const [tasks, setTasks] = useState<any[]>([]);
   const [notifs, setNotifs] = useState<any[]>([]);
   const [user, setUser] = useState<any>(null);
-
+  
   const [loadingProjects, setLoadingProjects] = useState(true);
   const [loadingTasks, setLoadingTasks] = useState(true);
   const [loadingNotifs, setLoadingNotifs] = useState(true);
@@ -214,3 +215,5 @@ export default function Dashboard() {
     </div>
   );
 }
+
+export default withAuth(Dashboard)

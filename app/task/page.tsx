@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import TaskForm from "@/components/TaskForm";
 import StatusBadge from "@/components/StatusBadge";
+import { withAuth } from "../config/with-auth";
 import {
   Search,
   Calendar,
@@ -11,7 +12,7 @@ import {
   BarChart3,
 } from "lucide-react";
 
-export default function Dashboard() {
+const Dashboard = () => {
   const [projects, setProjects] = useState<any[]>([]);
   const [tasks, setTasks] = useState<any[]>([]);
   const [search, setSearch] = useState("");
@@ -163,3 +164,5 @@ export default function Dashboard() {
     </div>
   );
 }
+
+export default withAuth(Dashboard); 

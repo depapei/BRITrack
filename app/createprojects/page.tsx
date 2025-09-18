@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import ProjectForm from "@/components/ProjectForm";
+import { withAuth } from "../config/with-auth";
 import {
   FolderKanban,
   ListChecks,
@@ -10,7 +11,7 @@ import {
   Pin,
 } from "lucide-react";
 
-export default function CreateProjectsPage() {
+const Dashboard = () => {
   const [projects, setProjects] = useState<any[]>([]);
   const [tasks, setTasks] = useState<any[]>([]);
 
@@ -107,3 +108,5 @@ export default function CreateProjectsPage() {
     </div>
   );
 }
+
+export default withAuth(Dashboard); 

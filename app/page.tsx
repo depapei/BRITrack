@@ -4,8 +4,8 @@ import { useState } from "react";
 
 export default function LoginPage() {
   const r = useRouter();
-  const [email, setEmail] = useState("admin@britrack.local");
-  const [password, setPassword] = useState("admin123");
+  const [email, setEmail] = useState("admin@britrack.com");
+  const [password, setPassword] = useState("123123");
   const [err, setErr] = useState("");
 
   async function login(e: React.FormEvent) {
@@ -67,7 +67,7 @@ export default function LoginPage() {
 
         {/* Footer */}
         <p className="text-xs text-gray-400 mt-6 text-center">
-          Seed: admin@britrack.local / admin123
+          Seed: admin@britrack.com / 123123
         </p>
       </div>
     </div>

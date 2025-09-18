@@ -15,19 +15,22 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { useRouter, usePathname } from "next/navigation";
 import { useState } from "react";
+import { useGetMe } from "@/app/service/auth";
 
 const menuItems = [
   { name: "Dashboard", icon: Home, href: "/dashboard" },
   { name: "Calendar", icon: Calendar, href: "/calendar" },
   { name: "Project Overview", icon: ClipboardList, href: "/projectoverview" },
   { name: "Report", icon: PieChart, href: "/report" },
-  { name: "New Task", icon: PlusSquare, href: "/createevents" },
+  { name: "New Task", icon: PlusSquare, href: "/createevents", adminOnly: true },
 ];
 
 export default function Sidebar() {
   const router = useRouter();
   const currentPath = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const {data, loading, error} = useGetMe()
+  
 
   async function logout() {
     try {
@@ -53,6 +56,13 @@ export default function Sidebar() {
       console.error("Logout failed:", error.message, error.stack);
     }
   }
+
+  const filteredMenuItems = menuItems.filter((item) => {
+    if (item.adminOnly && data?.role !== "ADMIN") {
+      return false; // Hide admin-only items for non-admin users
+    }
+    return true;
+  });
 
   return (
     <aside
@@ -90,7 +100,7 @@ export default function Sidebar() {
 
       {/* Menu Items */}
       <nav className="flex flex-col space-y-2 px-2 mt-6">
-        {menuItems.map((item) => {
+        {filteredMenuItems.map((item) => {
           const Icon = item.icon;
           const active = currentPath === item.href;
           return (

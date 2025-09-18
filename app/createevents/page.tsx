@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-export default function CreateEventsPage() {
+import { withAuth } from "../config/with-auth";
+
+const Dashboard = () => {
   const [tasks, setTasks] = useState<any[]>([]);
   const [projects, setProjects] = useState<any[]>([]);
 
@@ -90,3 +92,5 @@ export default function CreateEventsPage() {
      </div>
    );
 }
+
+export default withAuth(Dashboard); 

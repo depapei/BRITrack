@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/Card";
 import TaskModal from "@/components/TaskModal";
 import Link from "next/link"; // ⬅️ buat routing
 import { FolderIcon } from "@heroicons/react/24/outline"; // ⬅️ buat icon folder
+import { withAuth } from "../config/with-auth";
 
 import {
   BarChart,
@@ -38,7 +39,7 @@ type Task = {
   project: { id: number; name: string };
 };
 
-export default function ProjectOverviewPage() {
+const Dashboard = () => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
@@ -270,3 +271,5 @@ export default function ProjectOverviewPage() {
     </div>
   );
 }
+
+export default withAuth(Dashboard); 

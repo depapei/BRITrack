@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/Table";
 import React from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+import { withAuth } from "../config/with-auth";
 
 type Task = {
   id: number;
@@ -85,7 +86,7 @@ function formatDuration(minutesStr?: string) {
   )}:${String(secs).padStart(2, "0")}`;
 }
 
-export default function ReportPage() {
+const Dashboard = () => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -498,3 +499,5 @@ export default function ReportPage() {
     </div>
   );
 }
+
+export default withAuth(Dashboard); 
