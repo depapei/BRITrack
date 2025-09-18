@@ -11,25 +11,26 @@ export default function ProjectOverview() {
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (id) {
-      const fetchData = async () => {
-        try {
-          const res = await fetch(`/api/projects/${id}`);
-          const data = await res.json();
-          if (res.ok) {
-            setProject(data);
-          } else {
-            console.error("Error:", data.error);
-          }
-        } catch (err) {
-          console.error("Error fetching project:", err);
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetchData();
+  // 🟢 Pindahkan fetchData ke scope atas
+  const fetchData = async () => {
+    if (!id) return;
+    try {
+      const res = await fetch(`/api/projects/${id}`);
+      const data = await res.json();
+      if (res.ok) {
+        setProject(data);
+      } else {
+        console.error("Error:", data.error);
+      }
+    } catch (err) {
+      console.error("Error fetching project:", err);
+    } finally {
+      setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    fetchData();
   }, [id]);
 
   if (loading) return <p className="p-6">Loading...</p>;
@@ -51,11 +52,11 @@ export default function ProjectOverview() {
     totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
 
   // ====== Data untuk chart tasks ======
-  const chartData = [
-    { name: "Done", value: doneTasks, color: "#22c55e" },
-    { name: "In Progress", value: inProgressTasks, color: "#eab308" },
-    { name: "Todo", value: todoTasks, color: "#6b7280" },
-  ];
+ const chartData = [
+   { name: "To Do", value: todoTasks, color: "#1d4ed8" }, // biru bg-blue-700
+   { name: "In Progress", value: inProgressTasks, color: "#f97316" }, // oranye bg-orange-500
+   { name: "Done", value: doneTasks, color: "#16a34a" }, // hijau bg-green-600
+ ];
 
   return (
     <div className="space-y-10 p-6">
@@ -74,7 +75,12 @@ export default function ProjectOverview() {
 
       {/* Progress + Chart */}
       <div className="grid md:grid-cols-2 gap-6">
-        <Progress projectId={id} progress={progressValue} />
+        {/* 🟢 Pass project.description */}
+        <Progress
+          projectId={id}
+          progress={progressValue}
+          description={project.description}
+        />
 
         <div className="bg-white p-5 rounded-xl shadow">
           <h3 className="font-semibold mb-4">Tasks Overview</h3>
@@ -112,7 +118,8 @@ export default function ProjectOverview() {
       {/* Team + Tasks */}
       <div className="grid md:grid-cols-2 gap-6">
         <ProjectTeam members={project.members} />
-        <TaskByUser tasks={project.tasks} />
+        {/* 🟢 kirim fetchData ke TaskByUser */}
+        <TaskByUser tasks={project.tasks} onTaskUpdated={fetchData} />
       </div>
     </div>
   );
