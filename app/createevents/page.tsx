@@ -43,11 +43,11 @@ const Dashboard = () => {
            </p>
          </div>
          <div className="flex items-center gap-3">
-           <img
+           {/* <img
              src="https://i.pravatar.cc/100"
              alt="User"
              className="w-10 h-10 rounded-full object-cover"
-           />
+           /> */}
          </div>
        </div>
 

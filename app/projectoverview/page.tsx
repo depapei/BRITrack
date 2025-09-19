@@ -150,11 +150,7 @@ const Dashboard = () => {
         <h1 className="text-2xl font-bold text-blue-900">
           Project overview / All Projects
         </h1>
-        <img
-          src="https://i.pravatar.cc/40"
-          className="w-10 h-10 rounded-full"
-          alt="user"
-        />
+      
       </header>
 
       {/* Calendar + Gantt Chart */}

@@ -192,13 +192,13 @@ const Dashboard = () => {
           <h1 className="text-2xl font-bold">Report Page</h1>
           <p className="text-gray-500">See the report details below:</p>
         </div>
-        <div className="flex items-center gap-3">
+        {/* <div className="flex items-center gap-3">
           <img
             src="https://i.pravatar.cc/100"
             alt="User"
             className="w-10 h-10 rounded-full object-cover"
           />
-        </div>
+        </div> */}
       </div>
 
       {/* === Summary Section === */}
