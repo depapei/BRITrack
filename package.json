@@ -23,6 +23,8 @@
     "dayjs": "^1.11.18",
     "framer-motion": "^12.23.15",
     "iron-session": "^8.0.4",
+    "jspdf": "^3.0.3",
+    "jspdf-autotable": "^5.0.2",
     "lucide-react": "^0.539.0",
     "mysql2": "^3.14.3",
     "next": "15.4.6",

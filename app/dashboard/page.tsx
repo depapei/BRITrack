@@ -2,11 +2,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Calendar from "@/components/Calender";
-import { ChevronRight } from "lucide-react";
-import { FolderIcon } from "@heroicons/react/24/outline";
+import { FolderIcon, EyeIcon } from "@heroicons/react/24/outline"; // ⬅️ tambahin EyeIcon
 import TeamDirectory from "@/components/TeamDirectory";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { withAuth } from "../config/with-auth";
+import ProjectPreviewModal from "@/components/ProjectPreviewModal"; // ⬅️ import modal
 
 const Dashboard = () => {
   const [projects, setProjects] = useState<any[]>([]);
@@ -18,6 +18,19 @@ const Dashboard = () => {
   const [loadingTasks, setLoadingTasks] = useState(true);
   const [loadingNotifs, setLoadingNotifs] = useState(true);
   const [loadingUser, setLoadingUser] = useState(true);
+
+  // 🔹 State untuk modal preview
+  const [isOpen, setIsOpen] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<any | null>(null);
+
+  const openPreview = (p: any) => {
+    setSelectedProject(p);
+    setIsOpen(true);
+  };
+  const closePreview = () => {
+    setIsOpen(false);
+    setSelectedProject(null);
+  };
 
   const load = async () => {
     try {
@@ -156,18 +169,13 @@ const Dashboard = () => {
                     <span>{p.name}</span>
                   </Link>
 
-                  <div className="flex -space-x-2">
-                    <img
-                      src="https://i.pravatar.cc/30?img=1"
-                      className="w-6 h-6 rounded-full border"
-                      alt="Team member"
-                    />
-                    <img
-                      src="https://i.pravatar.cc/30?img=2"
-                      className="w-6 h-6 rounded-full border"
-                      alt="Team member"
-                    />
-                  </div>
+                  {/* 🔹 Eye button untuk preview */}
+                  <button
+                    onClick={() => openPreview(p)}
+                    className="flex items-center gap-1 text-blue-600 hover:text-blue-800 text-sm"
+                  >
+                    <EyeIcon className="w-4 h-4" />
+                  </button>
                 </li>
               ))
             ) : (
@@ -212,6 +220,12 @@ const Dashboard = () => {
         {/* Team Section */}
         <TeamDirectory />
       </div>
+      {/* 🔹 Project Preview Modal */}
+      <ProjectPreviewModal
+        isOpen={isOpen}
+        onClose={closePreview}
+        project={selectedProject}
+      />
     </div>
   );
 };
