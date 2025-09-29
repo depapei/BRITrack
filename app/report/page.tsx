@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/Card";
-import { Users, Bell, FolderKanban } from "lucide-react";
+import { FolderKanban, Download } from "lucide-react";
 import {
   Table,
   TableHeader,
@@ -14,6 +14,8 @@ import {
 import React from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { withAuth } from "../config/with-auth";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 type Task = {
   id: number;
@@ -179,10 +181,62 @@ const Dashboard = () => {
   );
 
   const chartData = [
-    { name: "To Do", value: todoTasks, color: "#1d4ed8" }, // biru bg-blue-700
-    { name: "In Progress", value: inProgressTasks, color: "#f97316" }, // oranye bg-orange-500
-    { name: "Done", value: doneTasks, color: "#16a34a" }, // hijau bg-green-600
+    { name: "To Do", value: todoTasks, color: "#1d4ed8" },
+    { name: "In Progress", value: inProgressTasks, color: "#f97316" },
+    { name: "Done", value: doneTasks, color: "#16a34a" },
   ];
+
+  // === Download PDF ===
+  const handleDownloadPDF = () => {
+    const doc = new jsPDF();
+    doc.setFontSize(16);
+    doc.text("Project & Task Report", 14, 15);
+
+    autoTable(doc, {
+      head: [
+        [
+          "No",
+          "Project",
+          "PIC",
+          "Task",
+          "Est Start",
+          "Est End",
+          "Est Dur",
+          "Actual Start",
+          "Actual End",
+          "Actual Dur",
+          "Status",
+        ],
+      ],
+      body: currentData.map((row, idx) => [
+        (page - 1) * pageSize + idx + 1,
+        row.project.name,
+        row.project.members.length > 0
+          ? row.project.members.map((m) => m.user.name).join(", ")
+          : row.project.owner?.name,
+        row.task?.title ?? "-",
+        row.task ? formatDateTime(row.task.startDate) : "-",
+        row.task ? formatDateTime(row.task.dueDate) : "-",
+        row.task ? formatDuration(row.task.estDuration) : "-",
+        row.task?.actualStart ? formatDateTime(row.task.actualStart) : "-",
+        row.task?.actualEnd ? formatDateTime(row.task.actualEnd) : "-",
+        row.task?.actualDuration
+          ? formatDuration(row.task.actualDuration)
+          : "-",
+        row.task?.status ?? "-",
+      ]),
+      startY: 25,
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [24, 33, 58] },
+    });
+
+    // 🔹 Ambil tanggal hari ini
+    const today = new Date();
+    const formattedDate = today.toISOString().split("T")[0]; // hasil: YYYY-MM-DD
+
+    // 🔹 Simpan PDF dengan nama pakai tanggal
+    doc.save(`report-${formattedDate}.pdf`);
+  };
 
   return (
     <div className="p-6 space-y-6">
@@ -192,13 +246,6 @@ const Dashboard = () => {
           <h1 className="text-2xl font-bold">Report Page</h1>
           <p className="text-gray-500">See the report details below:</p>
         </div>
-        {/* <div className="flex items-center gap-3">
-          <img
-            src="https://i.pravatar.cc/100"
-            alt="User"
-            className="w-10 h-10 rounded-full object-cover"
-          />
-        </div> */}
       </div>
 
       {/* === Summary Section === */}
@@ -330,6 +377,7 @@ const Dashboard = () => {
                 placeholder="Search project, ID, task, or member..."
                 className="border rounded-md px-3 py-1 text-sm w-64"
               />
+
               {/* Filter status */}
               <div className="flex items-center gap-2">
                 <span className="text-sm text-gray-600">Status:</span>
@@ -347,7 +395,8 @@ const Dashboard = () => {
                   <option value="TODO">Todo</option>
                 </select>
               </div>
-              {/* Dropdown page size */}
+
+              {/* Dropdown page size + Download button */}
               <div className="flex items-center gap-2">
                 <span className="text-sm text-gray-600">Rows per page:</span>
                 <select
@@ -362,6 +411,14 @@ const Dashboard = () => {
                   <option value={10}>10</option>
                   <option value={20}>20</option>
                 </select>
+
+                {/* Button Download PDF */}
+                <button
+                  onClick={handleDownloadPDF}
+                  className="flex items-center justify-center p-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 transition"
+                >
+                  <Download className="w-4 h-4" />
+                </button>
               </div>
             </div>
           </div>
