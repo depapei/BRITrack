@@ -221,11 +221,11 @@ const Dashboard = () => {
             ))}
           </div>
 
-          <img
+          {/* <img
             src="https://i.pravatar.cc/40"
             alt="User"
             className="w-10 h-10 rounded-full"
-          />
+          /> */}
         </div>
       </div>
 
