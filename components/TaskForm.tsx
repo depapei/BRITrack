@@ -1,10 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { FilePlus } from "lucide-react";
+import { toast } from "react-hot-toast";
 
 export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
   const [projects, setProjects] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+
   const [form, setForm] = useState({
     projectId: 0,
     title: "",
@@ -16,20 +19,26 @@ export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
     assigneeId: "",
   });
 
+  // Ambil data proyek & user
   useEffect(() => {
-    fetch("/api/projects").then((r) => r.json()).then(setProjects);
-    fetch("/api/users").then((r) => r.json()).then(setUsers);
+    fetch("/api/projects")
+      .then((r) => r.json() as Promise<any[]>)
+      .then(setProjects)
+      .catch(() => toast.error("Gagal mengambil daftar proyek"));
+
+    fetch("/api/users")
+      .then((r) => r.json() as Promise<any[]>)
+      .then(setUsers)
+      .catch(() => toast.error("Gagal mengambil daftar user"));
   }, []);
 
-  // Hitung durasi otomatis setiap kali estStart atau estEnd berubah
+  // Hitung durasi otomatis (menit)
   useEffect(() => {
     if (form.estStart && form.estEnd) {
       const start = new Date(form.estStart);
       const end = new Date(form.estEnd);
       if (end > start) {
-        const minutes = Math.floor(
-          (end.getTime() - start.getTime()) / (1000 * 60)
-        );
+        const minutes = Math.floor((end.getTime() - start.getTime()) / (1000 * 60));
         setForm((prev) => ({ ...prev, estDuration: minutes }));
       } else {
         setForm((prev) => ({ ...prev, estDuration: 0 }));
@@ -38,56 +47,68 @@ export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
   }, [form.estStart, form.estEnd]);
 
   async function submit(e: React.FormEvent) {
-  e.preventDefault();
+    e.preventDefault();
 
-  try {
-    const payload = {
-      projectId: Number(form.projectId),
-      title: form.title,
-      description: form.description || undefined,
-      status: form.status,
-      startDate: form.estStart ? new Date(form.estStart) : undefined,
-      dueDate: form.estEnd ? new Date(form.estEnd) : undefined,
-      estDuration: form.estDuration || null,
-      assigneeId: form.assigneeId ? Number(form.assigneeId) : null,
-    };
+    // Validasi
+    if (!form.projectId) return toast.error("Silakan pilih proyek terlebih dahulu.");
+    if (!form.title.trim()) return toast.error("Judul tugas tidak boleh kosong.");
+    if (!form.estStart) return toast.error("Tanggal estimasi mulai wajib diisi.");
+    if (!form.estEnd) return toast.error("Tanggal estimasi selesai wajib diisi.");
 
-    const r = await fetch("/api/tasks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    const start = new Date(form.estStart);
+    const end = new Date(form.estEnd);
+    if (end <= start) return toast.error("Estimasi selesai harus lebih besar dari estimasi mulai.");
 
-    if (!r.ok) {
-      const err = await r.json().catch(() => ({}));
-      console.error("Failed to create task:", err);
-      return;
+    setLoading(true);
+    try {
+      const payload = {
+        projectId: Number(form.projectId),
+        title: form.title,
+        description: form.description || undefined,
+        status: form.status,
+        startDate: new Date(form.estStart),
+        dueDate: new Date(form.estEnd),
+        estDuration: form.estDuration || null,
+        assigneeId: form.assigneeId ? Number(form.assigneeId) : null,
+      };
+
+      const r = await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!r.ok) {
+        const errData = await r.json().catch(() => ({}));
+        const message = errData?.message || "Gagal membuat tugas.";
+        toast.error(message);
+        setLoading(false);
+        return;
+      }
+
+      setForm({
+        projectId: 0,
+        title: "",
+        description: "",
+        status: "TODO",
+        estStart: "",
+        estEnd: "",
+        estDuration: 0,
+        assigneeId: "",
+      });
+
+      toast.success("Tugas berhasil dibuat!");
+      onCreated?.();
+    } catch (err) {
+      console.error("Submit error:", err);
+      toast.error("Terjadi kesalahan saat menyimpan tugas.");
+    } finally {
+      setLoading(false);
     }
-
-    // Reset form setelah berhasil
-    setForm({
-      projectId: 0,
-      title: "",
-      description: "",
-      status: "TODO",
-      estStart: "",
-      estEnd: "",
-      estDuration: 0,
-      assigneeId: "",
-    });
-
-    onCreated?.();
-  } catch (err) {
-    console.error("Submit error:", err);
   }
-}
-
 
   return (
-    <form
-      onSubmit={submit}
-      className="bg-white shadow rounded-2xl p-6 space-y-4"
-    >
+    <form onSubmit={submit} className="bg-white shadow rounded-2xl p-6 space-y-4">
       <h2 className="text-xl font-bold flex items-center gap-2">
         <FilePlus className="w-6 h-6 text-blue-700" />
         Buat Tugas Baru
@@ -99,12 +120,10 @@ export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
         <select
           className="w-full border border-blue-900 rounded-lg p-3"
           value={form.projectId}
-          onChange={(e) =>
-            setForm({ ...form, projectId: Number(e.target.value) })
-          }
+          onChange={(e) => setForm({ ...form, projectId: Number(e.target.value) })}
         >
           <option value={0}>Pilih Proyek</option>
-          {projects.map((p: any) => (
+          {projects.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
@@ -156,7 +175,7 @@ export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
         </div>
       </div>
 
-      {/* Estimasi Durasi (auto-calc) */}
+      {/* Estimasi Durasi */}
       <div>
         <label className="block font-medium mb-1">Estimasi Durasi (menit)</label>
         <input
@@ -181,28 +200,15 @@ export default function TaskForm({ onCreated }: { onCreated?: () => void }) {
         </select>
       </div>
 
-      {/* Assignee */}
-      {/* <div>
-        <label className="block font-medium mb-1">Ditugaskan ke</label>
-        <select
-          className="w-full border border-blue-900 rounded-lg p-3"
-          value={form.assigneeId}
-          onChange={(e) => setForm({ ...form, assigneeId: e.target.value })}
-        >
-          <option value="">Pilih User</option>
-          {users.map((u: any) => (
-            <option key={u.id} value={u.id}>
-              {u.name}
-            </option>
-          ))}
-        </select>
-      </div> */}
-
+      {/* Submit Button */}
       <button
         type="submit"
-        className="w-full py-3 bg-blue-700 text-white font-semibold rounded-lg hover:bg-blue-800 transition"
+        className={`w-full py-3 bg-blue-700 text-white font-semibold rounded-lg transition ${
+          loading ? "opacity-70 cursor-not-allowed" : "hover:bg-blue-800"
+        }`}
+        disabled={loading}
       >
-        Simpan Tugas
+        {loading ? "Menyimpan..." : "Simpan Tugas"}
       </button>
     </form>
   );

@@ -66,11 +66,6 @@ export default function ProjectOverview() {
           <p className="text-gray-500 text-lg">Project overview /</p>
           <h1 className="text-3xl font-bold text-blue-900">{project.name}</h1>
         </div>
-        <img
-          src="https://i.pravatar.cc/40"
-          className="w-10 h-10 rounded-full object-cover"
-          alt="User"
-        />
       </header>
 
       {/* Progress + Chart */}

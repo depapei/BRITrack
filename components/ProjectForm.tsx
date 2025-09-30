@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { toast } from "react-hot-toast";
 
 interface User {
   id: number;
@@ -56,47 +57,72 @@ export default function ProjectForm({ onCreated }: { onCreated?: () => void }) {
   });
 
   async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
+  e.preventDefault();
+  setError(null);
 
-    if (!name.trim()) return setError("Nama proyek wajib diisi");
-    if (!startDate || !endDate) return setError("Tanggal mulai dan selesai wajib diisi");
-    if (new Date(startDate) > new Date(endDate)) return setError("Start date tidak boleh setelah end date");
-
-    setLoading(true);
-    try {
-      const payload: any = {
-        name: name.trim(),
-        description: description.trim() || null,
-        startDate,
-        endDate,
-        ownerId: currentUser ? Number(currentUser.id) : undefined,
-        member_ids: selectedIds.map((i) => Number(i)),
-      };
-
-      const res = await fetch("/api/projects", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Gagal membuat project");
-
-      // reset form
-      setName("");
-      setDescription("");
-      setStartDate("");
-      setEndDate("");
-      setSelectedIds([]);
-
-      if (onCreated) onCreated();
-    } catch (err: any) {
-      setError(err.message || "Gagal membuat project");
-    } finally {
-      setLoading(false);
-    }
+  // ✅ Validasi dengan toast
+  if (!name.trim()) {
+    toast.error("Nama proyek wajib diisi");
+    return;
   }
+
+  if (!startDate) {
+    toast.error("Tanggal mulai wajib diisi");
+    return;
+  }
+
+  if (!endDate) {
+    toast.error("Tanggal selesai wajib diisi");
+    return;
+  }
+
+  if (new Date(startDate) > new Date(endDate)) {
+    toast.error("Tanggal mulai tidak boleh setelah tanggal selesai");
+    return;
+  }
+
+  if (selectedIds.length < 2) {
+    toast.error("Minimal 2 PIC harus dipilih");
+    return;
+  }
+
+  setLoading(true);
+  try {
+    const payload: any = {
+      name: name.trim(),
+      description: description.trim() || null,
+      startDate,
+      endDate,
+      ownerId: currentUser ? Number(currentUser.id) : undefined,
+      member_ids: selectedIds.map((i) => Number(i)),
+    };
+
+    const res = await fetch("/api/projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Gagal membuat project");
+
+    // ✅ Reset form
+    setName("");
+    setDescription("");
+    setStartDate("");
+    setEndDate("");
+    setSelectedIds([]);
+    setQuery("");
+
+    toast.success("Proyek berhasil dibuat!");
+    onCreated?.();
+  } catch (err: any) {
+    console.error(err);
+    toast.error(err.message || "Gagal membuat project");
+  } finally {
+    setLoading(false);
+  }
+}
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">

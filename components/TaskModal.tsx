@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
+import toast from "react-hot-toast";
 
 interface TaskModalProps {
   isOpen: boolean;
@@ -14,7 +15,10 @@ interface TaskModalProps {
 function formatDuration(ms: number) {
   const totalSeconds = Math.floor(ms / 1000);
   const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, "0");
-  const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
+  const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(
+    2,
+    "0"
+  );
   const seconds = String(totalSeconds % 60).padStart(2, "0");
   return `${hours}.${minutes}.${seconds}`;
 }
@@ -31,17 +35,14 @@ export default function TaskModal({
   const [description, setDescription] = useState(task?.description || "");
   const [isLoading, setIsLoading] = useState(false);
 
-  // 🔹 Pisahkan input HH, MM, SS
   const [hours, setHours] = useState("");
   const [minutes, setMinutes] = useState("");
   const [seconds, setSeconds] = useState("");
 
-  // 🔹 Gabungkan ke format HH.MM.SS (preview saja)
   const actualDuration = [hours, minutes, seconds]
     .map((val) => val.padStart(2, "0"))
     .join(".");
 
-  // 🔹 Validasi input
   const isValidDuration = () => {
     const hh = parseInt(hours || "0", 10);
     const mm = parseInt(minutes || "0", 10);
@@ -52,41 +53,75 @@ export default function TaskModal({
   if (!isOpen || !task) return null;
 
   const handleSave = async () => {
-    if (!status || !description) {
-      alert("Please fill in all required fields.");
+    if (!status) {
+      toast.error("Status wajib diisi.");
       return;
     }
 
+    if (!description.trim()) {
+      toast.error("Description wajib diisi.");
+      return;
+    }
+
+    if (!actualStart) {
+      toast.error("Actual Start wajib diisi.");
+      return;
+    }
+
+    if (!actualEnd) {
+      toast.error("Actual End wajib diisi.");
+      return;
+    }
+
+    const startDate = new Date(actualStart);
+    const endDate = new Date(actualEnd);
+    if (endDate < startDate) {
+      toast.error("Actual End tidak boleh lebih awal dari Actual Start.");
+      return;
+    }
+
+    // ✅ Wajib isi lengkap HH, MM, SS
+    if (!hours || !minutes || !seconds) {
+      toast.error("Actual Duration wajib diisi lengkap (HH, MM, SS).");
+      return;
+    }
+
+    // ✅ Validasi nilai
     if (!isValidDuration()) {
-      alert("Actual Duration harus format valid (HH 00+, MM 0-59, SS 0-59).");
+      toast.error(
+        "Actual Duration harus format valid (HH 00+, MM 0-59, SS 0-59)."
+      );
       return;
     }
 
-    // 🔹 Konversi ke menit (INT)
     const durationInMinutes =
-      (parseInt(hours || "0", 10) * 60) +
+      parseInt(hours || "0", 10) * 60 +
       parseInt(minutes || "0", 10) +
       Math.floor(parseInt(seconds || "0", 10) / 60);
 
     setIsLoading(true);
     try {
-      await fetch(`/api/tasks/${task.id}`, {
+      const res = await fetch(`/api/tasks/${task.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...task,
           status,
           description,
-          actualStart: actualStart ? new Date(actualStart) : null,
-          actualEnd: actualEnd ? new Date(actualEnd) : null,
-          actualDuration: durationInMinutes || null, // 🔹 simpan dalam INT (menit)
+          actualStart: new Date(actualStart),
+          actualEnd: new Date(actualEnd),
+          actualDuration: durationInMinutes,
         }),
       });
+
+      if (!res.ok) throw new Error("Gagal menyimpan task");
+
+      toast.success("Task berhasil diperbarui ✅");
       onSave();
       onClose();
     } catch (err) {
       console.error("Error updating task:", err);
-      alert("Failed to save task. Please try again.");
+      toast.error("Gagal menyimpan task ❌");
     } finally {
       setIsLoading(false);
     }
@@ -95,13 +130,14 @@ export default function TaskModal({
   return (
     <Dialog open={isOpen} onClose={onClose} className="relative z-50">
       {/* Overlay */}
-      <div className="fixed inset-0 bg-black/60 transition-opacity duration-300" aria-hidden="true" />
+      <div
+        className="fixed inset-0 bg-black/60 transition-opacity duration-300"
+        aria-hidden="true"
+      />
 
       {/* Modal wrapper */}
       <div className="fixed inset-0 flex items-center justify-center px-4">
-        <DialogPanel
-          className="w-full max-w-2xl sm:max-w-3xl lg:max-w-4xl mx-auto rounded-2xl bg-white shadow-2xl transform transition-all duration-300 p-0"
-        >
+        <DialogPanel className="w-full max-w-2xl sm:max-w-3xl lg:max-w-4xl mx-auto rounded-2xl bg-white shadow-2xl transform transition-all duration-300 p-0">
           {/* Header */}
           <div className="flex justify-between items-center px-8 py-5 border-b border-gray-200">
             <DialogTitle className="text-xl font-semibold text-gray-900">
@@ -123,7 +159,9 @@ export default function TaskModal({
               <h3 className="text-sm font-medium text-gray-700">Estimasi</h3>
 
               <div>
-                <label className="block text-sm text-gray-600">Estimasi Start</label>
+                <label className="block text-sm text-gray-600">
+                  Estimasi Start
+                </label>
                 <input
                   type="datetime-local"
                   value={
@@ -137,7 +175,9 @@ export default function TaskModal({
               </div>
 
               <div>
-                <label className="block text-sm text-gray-600">Estimasi End</label>
+                <label className="block text-sm text-gray-600">
+                  Estimasi End
+                </label>
                 <input
                   type="datetime-local"
                   value={
@@ -151,7 +191,9 @@ export default function TaskModal({
               </div>
 
               <div>
-                <label className="block text-sm text-gray-600">Estimasi Duration (HH.MM.SS)</label>
+                <label className="block text-sm text-gray-600">
+                  Estimasi Duration (HH.MM.SS)
+                </label>
                 <input
                   type="text"
                   value={
@@ -186,7 +228,9 @@ export default function TaskModal({
               </div>
 
               <div>
-                <label className="block text-sm text-gray-600">Description</label>
+                <label className="block text-sm text-gray-600">
+                  Description
+                </label>
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -197,7 +241,9 @@ export default function TaskModal({
               </div>
 
               <div>
-                <label className="block text-sm text-gray-600">Actual Start</label>
+                <label className="block text-sm text-gray-600">
+                  Actual Start
+                </label>
                 <input
                   type="datetime-local"
                   value={actualStart}
@@ -207,7 +253,9 @@ export default function TaskModal({
               </div>
 
               <div>
-                <label className="block text-sm text-gray-600">Actual End</label>
+                <label className="block text-sm text-gray-600">
+                  Actual End
+                </label>
                 <input
                   type="datetime-local"
                   value={actualEnd}
@@ -218,7 +266,9 @@ export default function TaskModal({
 
               {/* 🔹 Input HH MM SS pisah */}
               <div>
-                <label className="block text-sm text-gray-600">Actual Duration</label>
+                <label className="block text-sm text-gray-600">
+                  Actual Duration
+                </label>
                 <div className="flex gap-2">
                   <input
                     type="number"
@@ -242,7 +292,9 @@ export default function TaskModal({
                     className="w-1/3 border border-gray-300 rounded-lg p-3 text-center"
                   />
                 </div>
-                <p className="text-xs text-gray-500 mt-1">Format: HH.MM.SS → {actualDuration}</p>
+                <p className="text-xs text-gray-500 mt-1">
+                  Format: HH.MM.SS → {actualDuration}
+                </p>
               </div>
             </div>
           </div>
