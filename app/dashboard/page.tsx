@@ -7,6 +7,7 @@ import TeamDirectory from "@/components/TeamDirectory";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { withAuth } from "../config/with-auth";
 import ProjectPreviewModal from "@/components/ProjectPreviewModal"; // ⬅️ import modal
+import { never } from "zod";
 
 const Dashboard = () => {
   const [projects, setProjects] = useState<any[]>([]);
@@ -63,12 +64,13 @@ const Dashboard = () => {
 
   const urgent = tasks.filter((t: any) => t.status !== "DONE").slice(0, 3);
 
+
   async function sendAll() {
     const r = await fetch("/api/notifications/send", { method: "POST" });
     if (r.ok) load();
   }
 
-  // ====== Data untuk chart tasks ======
+  // ====== Data untuk chart tasks= =====
   const doneTasks = tasks.filter((t: any) => t.status === "DONE").length;
   const inProgressTasks = tasks.filter(
     (t: any) => t.status === "IN_PROGRESS"
@@ -121,7 +123,8 @@ const Dashboard = () => {
       <div className="grid lg:grid-cols-2 gap-6">
         <Calendar />
         <div className="bg-white p-5 rounded-xl shadow">
-          <h3 className="font-semibold mb-4">Urgent tasks</h3>
+         
+          <h3 className="font-semibold mb-4">Today Activity</h3>
           <ul className="space-y-3">
             {loadingTasks ? (
               <p className="text-gray-400 text-sm">Loading tasks...</p>
@@ -151,7 +154,7 @@ const Dashboard = () => {
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Project Directory */}
         <div className="bg-white p-5 rounded-xl shadow">
-          <h3 className="font-semibold mb-4">Project directory</h3>
+          <h3 className="font-semibold mb-4">Task Directory</h3>
           <ul className="space-y-3">
             {loadingProjects ? (
               <p className="text-gray-400 text-sm">Loading projects...</p>
@@ -199,6 +202,9 @@ const Dashboard = () => {
                 >
                   {chartData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
+
+
+
                   ))}
                 </Pie>
               </PieChart>

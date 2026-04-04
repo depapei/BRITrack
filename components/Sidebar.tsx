@@ -67,18 +67,18 @@ export default function Sidebar() {
   return (
     <aside
       className={cn(
-        "fixed left-0 top-0 h-screen bg-[#18213A] text-white flex flex-col justify-between shadow-xl transition-all duration-300 ease-in-out z-50",
+        "fixed left-0 top-0 h-screen bg-[#11497d] text-white flex flex-col justify-between shadow-xl transition-all duration-300 ease-in-out z-50",
         isOpen ? "w-64" : "w-16"
       )}
     >
       {/* Logo */}
       <div
         className={cn(
-          "flex items-center border-b border-[#243055] h-16 transition-all duration-300 ease-in-out",
+          "flex items-center border-b border-[#25449f] h-16 transition-all duration-300 ease-in-out",
           isOpen ? "px-4 justify-start gap-2" : "justify-center"
         )}
       >
-        <div className="flex items-center justify-center bg-[#243055] rounded-md p-2">
+        <div className="flex items-center justify-center bg-[#11497d] rounded-md p-2">
           <img
             src="/bri-l.png"
             alt="Logo"
@@ -90,11 +90,11 @@ export default function Sidebar() {
         </div>
         <span
           className={cn(
-            "font-bold text-lg tracking-wide transition-all duration-300 ease-in-out",
+            "font-bold text-base tracking-wide transition-all duration-300 ease-in-out",
             isOpen ? "opacity-100 w-auto" : "opacity-0 w-0 overflow-hidden"
           )}
         >
-          Britrack
+          BRI EOM DASHBOARD
         </span>
       </div>
 

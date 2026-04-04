@@ -1,3 +1,5 @@
+
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -145,6 +147,7 @@ const Dashboard = () => {
     const lower = searchQuery.toLowerCase();
     filteredData = filteredData.filter((row) => {
       const projectName = row.project.name.toLowerCase();
+      const lower =searchQuery
       const projectId = String(row.project.id);
       const taskTitle = row.task?.title?.toLowerCase() ?? "";
       const members = row.project.members
