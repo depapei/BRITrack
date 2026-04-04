@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -86,7 +84,7 @@ function formatDuration(minutesStr?: string) {
 
   return `${String(hours).padStart(2, "0")}:${String(mins).padStart(
     2,
-    "0"
+    "0",
   )}:${String(secs).padStart(2, "0")}`;
 }
 
@@ -103,9 +101,13 @@ const Dashboard = () => {
     let isMounted = true;
 
     async function fetchData() {
-      const res = await fetch("/api/report");
-      const data = await res.json();
-      if (isMounted) setProjects(data);
+      try {
+        const res = await fetch("/api/report");
+        const data = await res.json();
+        if (isMounted) setProjects(data);
+      } catch (error) {
+        console.log(error);
+      }
     }
 
     fetchData();
@@ -125,7 +127,7 @@ const Dashboard = () => {
             project,
             task,
             taskCount: project.tasks.length,
-          })
+          }),
         )
       : [
           {
@@ -133,7 +135,7 @@ const Dashboard = () => {
             task: null,
             taskCount: 1,
           },
-        ]
+        ],
   );
 
   // filter berdasarkan status
@@ -147,7 +149,7 @@ const Dashboard = () => {
     const lower = searchQuery.toLowerCase();
     filteredData = filteredData.filter((row) => {
       const projectName = row.project.name.toLowerCase();
-      const lower =searchQuery
+      const lower = searchQuery;
       const projectId = String(row.project.id);
       const taskTitle = row.task?.title?.toLowerCase() ?? "";
       const members = row.project.members
@@ -165,22 +167,22 @@ const Dashboard = () => {
   const totalPages = Math.ceil(filteredData.length / pageSize);
   const currentData = filteredData.slice(
     (page - 1) * pageSize,
-    page * pageSize
+    page * pageSize,
   );
 
   // ====== Data untuk radial chart ======
   const totalTasks = projects.reduce((acc, p) => acc + p.tasks.length, 0);
   const doneTasks = projects.reduce(
     (acc, p) => acc + p.tasks.filter((t) => t.status === "DONE").length,
-    0
+    0,
   );
   const inProgressTasks = projects.reduce(
     (acc, p) => acc + p.tasks.filter((t) => t.status === "IN_PROGRESS").length,
-    0
+    0,
   );
   const todoTasks = projects.reduce(
     (acc, p) => acc + p.tasks.filter((t) => t.status === "TODO").length,
-    0
+    0,
   );
 
   const chartData = [
@@ -342,8 +344,8 @@ const Dashboard = () => {
                                 progress < 40
                                   ? "bg-red-500"
                                   : progress < 80
-                                  ? "bg-yellow-500"
-                                  : "bg-green-500"
+                                    ? "bg-yellow-500"
+                                    : "bg-green-500"
                               }`}
                               style={{ width: `${progress}%` }}
                             />
@@ -514,8 +516,8 @@ const Dashboard = () => {
                               row.task.status === "DONE"
                                 ? "bg-green-100 text-green-700"
                                 : row.task.status === "IN_PROGRESS"
-                                ? "bg-yellow-100 text-yellow-700"
-                                : "bg-gray-100 text-gray-700"
+                                  ? "bg-yellow-100 text-yellow-700"
+                                  : "bg-gray-100 text-gray-700"
                             }`}
                           >
                             {row.task.status}

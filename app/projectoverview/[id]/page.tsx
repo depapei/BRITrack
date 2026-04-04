@@ -33,7 +33,7 @@ export default function ProjectOverview() {
     fetchData();
   }, [id]);
 
-  if (loading) return <p className="p-6">Loading...</p>;
+  if (loading) return <p className="p-6 animate-pulse">Loading...</p>;
   if (!project) return <p className="p-6 text-red-500">Project not found</p>;
 
   // ====== Hitung progress berdasarkan task ======

@@ -2,11 +2,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-export async function GET(_: Request, { params }: { params: { id: string } }) {
+export async function GET(
+  _: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
   try {
-    const id = Number(params.id);
+    const { id } = await params;
+    const projectId = Number(id);
     const project = await prisma.project.findUnique({
-      where: { id },
+      where: { id: projectId },
       include: {
         members: {
           include: {
@@ -33,13 +37,14 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
 
 export async function PUT(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-  const id = Number(params.id);
+  const { id } = await params;
+  const projectId = Number(id);
   const { name, description, startDate, endDate } = await req.json();
 
   await prisma.project.update({
-    where: { id },
+    where: { id: projectId },
     data: {
       name,
       description: description || null,
@@ -53,9 +58,10 @@ export async function PUT(
 
 export async function DELETE(
   _: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-  const id = Number(params.id);
-  await prisma.project.delete({ where: { id } });
+  const { id } = await params;
+  const projectId = Number(id);
+  await prisma.project.delete({ where: { id: projectId } });
   return NextResponse.json({ ok: true });
 }
