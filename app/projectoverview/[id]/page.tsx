@@ -5,6 +5,7 @@ import ProjectTeam from "@/components/ProjectTeam";
 import TaskByUser from "@/components/TaskByUser";
 import Progress from "@/components/Progress";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+import Loading from "@/components/Loading";
 
 export default function ProjectOverview() {
   const { id } = useParams<{ id: string }>();
@@ -33,30 +34,30 @@ export default function ProjectOverview() {
     fetchData();
   }, [id]);
 
-  if (loading) return <p className="p-6 animate-pulse">Loading...</p>;
+  if (loading) return <Loading />;
   if (!project) return <p className="p-6 text-red-500">Project not found</p>;
 
   // ====== Hitung progress berdasarkan task ======
   const totalTasks = project.tasks.length;
   const doneTasks = project.tasks.filter(
-    (t: any) => t.status === "DONE"
+    (t: any) => t.status === "DONE",
   ).length;
   const inProgressTasks = project.tasks.filter(
-    (t: any) => t.status === "IN_PROGRESS"
+    (t: any) => t.status === "IN_PROGRESS",
   ).length;
   const todoTasks = project.tasks.filter(
-    (t: any) => t.status === "TODO"
+    (t: any) => t.status === "TODO",
   ).length;
 
   const progressValue =
     totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
 
   // ====== Data untuk chart tasks ======
- const chartData = [
-   { name: "To Do", value: todoTasks, color: "#1d4ed8" }, // biru bg-blue-700
-   { name: "In Progress", value: inProgressTasks, color: "#f97316" }, // oranye bg-orange-500
-   { name: "Done", value: doneTasks, color: "#16a34a" }, // hijau bg-green-600
- ];
+  const chartData = [
+    { name: "To Do", value: todoTasks, color: "#1d4ed8" }, // biru bg-blue-700
+    { name: "In Progress", value: inProgressTasks, color: "#f97316" }, // oranye bg-orange-500
+    { name: "Done", value: doneTasks, color: "#16a34a" }, // hijau bg-green-600
+  ];
 
   return (
     <div className="space-y-10 p-6">

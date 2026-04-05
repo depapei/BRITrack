@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { LoadingSkeleton } from "./Loading";
 
 interface User {
   id: string;
@@ -33,10 +34,13 @@ export default function TeamDirectory() {
 
       <ul className="divide-y divide-gray-200">
         {loading ? (
-          <li className="text-gray-400 text-sm">Loading team...</li>
+          <LoadingSkeleton />
         ) : users.length > 0 ? (
           users.map((user) => (
-            <li key={user.id} className="py-3 flex justify-between items-center">
+            <li
+              key={user.id}
+              className="py-3 flex justify-between items-center"
+            >
               <div>
                 <p className="font-medium">{user.name}</p>
                 <p className="text-sm text-gray-500">{user.email}</p>

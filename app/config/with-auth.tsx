@@ -1,84 +1,83 @@
-'use client';
-import { useRouter, usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
-
-type TUser = {
-  id: number;
-  name: string;
-  email: string;
-  role: 'ADMIN' | 'MEMBER';
-};
+"use client";
+import Loading from "@/components/Loading";
+import { useUserMe } from "@/service/userService";
+import { useRouter, usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 interface WithAuthConfig {
-  requiredRole?: 'ADMIN' | 'MEMBER'; // Restrict access to specific role
+  requiredRole?: "ADMIN" | "MEMBER"; // Restrict access to specific role
   redirectTo?: string; // Redirect path for unauthorized users
   successRedirect?: string; // Optional: Redirect to this path after successful auth
 }
 
 export function withAuth(
   WrappedComponent: React.ComponentType<any>,
-  config: WithAuthConfig = { redirectTo: '/', successRedirect: '/dashboard' }
+  config: WithAuthConfig = { redirectTo: "/", successRedirect: "/dashboard" },
 ) {
   return function WithAuth(props: any) {
     const router = useRouter();
     const pathname = usePathname();
-    const [user, setUser] = useState<TUser | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+    const { data: user, isPending: isLoading, isError } = useUserMe();
 
     useEffect(() => {
       const checkAuth = async () => {
+        if (isError) {
+          console.error("💥 Auth check failed:", user);
+          if (pathname !== config.redirectTo) {
+            router.push(config.redirectTo || "/");
+          }
+        }
+
         try {
-          console.log('🔍 Checking auth for path:', pathname); // Debug log
-          const response = await fetch('/api/users/me', {
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-          });
-          const json: TUser = await response.json(); // Direct TUser response
+          if (!user) {
+            return; // Or error boundary
+          }
+          console.log("🔍 Checking auth for path:", pathname); // Debug log
+          console.log("📡 API Response:", user); // Debug: Log response
 
-          console.log('📡 API Response:', json); // Debug: Log response
-
-          if (response.status === 200 && json.id) {
-            setUser(json);
-            console.log('✅ Auth success, user role:', json.role);
+          if (user.id) {
+            console.log("✅ Auth success, user role:", user.role);
 
             // Check role requirement
-            if (config.requiredRole && json.role !== config.requiredRole) {
-              console.log('❌ Role mismatch, redirecting to:', config.redirectTo);
+            if (config.requiredRole && user.role !== config.requiredRole) {
+              console.log(
+                "❌ Role mismatch, redirecting to:",
+                config.redirectTo,
+              );
               if (pathname !== config.redirectTo) {
-                router.push(config.redirectTo || '/');
+                router.push(config.redirectTo || "/");
               }
               return;
             }
 
             // Redirect to success path if coming from login page
             if (config.successRedirect && pathname === config.redirectTo) {
-              console.log('🎉 Redirecting to success path:', config.successRedirect);
+              console.log(
+                "🎉 Redirecting to success path:",
+                config.successRedirect,
+              );
               router.push(config.successRedirect);
               return;
             }
 
-            console.log('🌟 Auth OK, staying on path:', pathname);
+            console.log("🌟 Auth OK, staying on path:", pathname);
           } else {
-            console.log('❌ Auth failed (status or invalid user), redirecting to:', config.redirectTo);
+            console.log(
+              "❌ Auth failed (status or invalid user), redirecting to:",
+              config.redirectTo,
+            );
             if (pathname !== config.redirectTo) {
-              router.push(config.redirectTo || '/');
+              router.push(config.redirectTo || "/");
             }
           }
-        } catch (error) {
-          console.error('💥 Auth check failed:', error);
-          if (pathname !== config.redirectTo) {
-            router.push(config.redirectTo || '/');
-          }
-        } finally {
-          setIsLoading(false);
-        }
+        } catch (error) {}
       };
 
       checkAuth();
-    }, [router, pathname]);
+    }, [router, pathname, user]);
 
     if (isLoading) {
-      return <div>Loading...</div>; // Improved UX with loading state
+      return <Loading />;
     }
 
     if (!user) {

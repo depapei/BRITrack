@@ -22,15 +22,19 @@ const menuItems = [
   { name: "Calendar", icon: Calendar, href: "/calendar" },
   { name: "Project Overview", icon: ClipboardList, href: "/projectoverview" },
   { name: "Report", icon: PieChart, href: "/report" },
-  { name: "New Task", icon: PlusSquare, href: "/createevents", adminOnly: true },
+  {
+    name: "New Task",
+    icon: PlusSquare,
+    href: "/createevents",
+    adminOnly: true,
+  },
 ];
 
 export default function Sidebar() {
   const router = useRouter();
   const currentPath = usePathname();
   const [isOpen, setIsOpen] = useState(false);
-  const {data, loading, error} = useGetMe()
-  
+  const { data, loading, error } = useGetMe();
 
   async function logout() {
     try {
@@ -67,31 +71,31 @@ export default function Sidebar() {
   return (
     <aside
       className={cn(
-        "fixed left-0 top-0 h-screen bg-[#11497d] text-white flex flex-col justify-between shadow-xl transition-all duration-300 ease-in-out z-50",
-        isOpen ? "w-64" : "w-16"
+        "fixed left-0 top-0 h-screen bg-[#11497D] text-white flex flex-col justify-between shadow-xl transition-all duration-300 ease-in-out z-50",
+        isOpen ? "w-64" : "w-16",
       )}
     >
       {/* Logo */}
       <div
         className={cn(
           "flex items-center border-b border-[#25449f] h-16 transition-all duration-300 ease-in-out",
-          isOpen ? "px-4 justify-start gap-2" : "justify-center"
+          isOpen ? "px-4 justify-start gap-2" : "justify-center",
         )}
       >
-        <div className="flex items-center justify-center bg-[#11497d] rounded-md p-2">
+        <div className="flex items-center justify-center bg-[#11497D] rounded-md p-2">
           <img
             src="/bri-l.png"
             alt="Logo"
             className={cn(
               "transition-all duration-300 ease-in-out",
-              isOpen ? "w-8 h-8" : "w-6 h-6"
+              isOpen ? "w-8 h-8" : "w-6 h-6",
             )}
           />
         </div>
         <span
           className={cn(
             "font-bold text-base tracking-wide transition-all duration-300 ease-in-out",
-            isOpen ? "opacity-100 w-auto" : "opacity-0 w-0 overflow-hidden"
+            isOpen ? "opacity-100 w-auto" : "opacity-0 w-0 overflow-hidden",
           )}
         >
           BRI EOM DASHBOARD
@@ -112,7 +116,7 @@ export default function Sidebar() {
                 active
                   ? "bg-[#243055] text-orange-400"
                   : "text-gray-300 hover:bg-[#243055] hover:text-white",
-                isOpen ? "gap-3 justify-start" : "justify-center"
+                isOpen ? "gap-3 justify-start" : "justify-center",
               )}
             >
               <Icon size={20} />
@@ -121,7 +125,7 @@ export default function Sidebar() {
                   "transition-all duration-300 ease-in-out",
                   isOpen
                     ? "opacity-100 w-auto"
-                    : "opacity-0 w-0 overflow-hidden"
+                    : "opacity-0 w-0 overflow-hidden",
                 )}
               >
                 {item.name}
@@ -140,14 +144,14 @@ export default function Sidebar() {
             currentPath === "/settings"
               ? "bg-[#243055] text-orange-400"
               : "text-gray-300 hover:bg-[#243055] hover:text-white",
-            isOpen ? "gap-3 justify-start" : "justify-center"
+            isOpen ? "gap-3 justify-start" : "justify-center",
           )}
         >
           <Settings size={20} />
           <span
             className={cn(
               "transition-all duration-300 ease-in-out",
-              isOpen ? "opacity-100 w-auto" : "opacity-0 w-0 overflow-hidden"
+              isOpen ? "opacity-100 w-auto" : "opacity-0 w-0 overflow-hidden",
             )}
           >
             Settings
@@ -157,14 +161,14 @@ export default function Sidebar() {
           onClick={logout}
           className={cn(
             "flex items-center rounded-lg px-2 py-2 text-sm font-medium text-gray-300 hover:bg-[#243055] hover:text-white transition-all duration-300 ease-in-out",
-            isOpen ? "gap-3 justify-start" : "justify-center"
+            isOpen ? "gap-3 justify-start" : "justify-center",
           )}
         >
           <LogOut size={20} />
           <span
             className={cn(
               "transition-all duration-300 ease-in-out",
-              isOpen ? "opacity-100 w-auto" : "opacity-0 w-0 overflow-hidden"
+              isOpen ? "opacity-100 w-auto" : "opacity-0 w-0 overflow-hidden",
             )}
           >
             Logout
@@ -179,7 +183,7 @@ export default function Sidebar() {
           "absolute top-1/2 -right-4 transform -translate-y-1/2",
           "w-8 h-8 flex items-center justify-center rounded-full shadow-lg",
           "bg-[#243055] border border-[#2A3B6A] text-white",
-          "hover:bg-[#2A3B6A] hover:scale-110 transition-all duration-200 ease-in-out"
+          "hover:bg-[#2A3B6A] hover:scale-110 transition-all duration-200 ease-in-out",
         )}
       >
         {isOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}

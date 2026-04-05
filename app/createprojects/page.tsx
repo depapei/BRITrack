@@ -10,24 +10,19 @@ import {
   Sparkles,
   Pin,
 } from "lucide-react";
+import { useProjects } from "@/service/projectService";
+import { useTasks } from "@/service/taskService";
 
 const Dashboard = () => {
-  const [projects, setProjects] = useState<any[]>([]);
-  const [tasks, setTasks] = useState<any[]>([]);
+  const {
+    data: projects,
+    isPending: loadingProjects,
+    refetch: load,
+  } = useProjects();
+  const { data: tasks, isPending: loadingTasks } = useTasks();
 
-  const load = async () => {
-    setProjects(await (await fetch("/api/projects")).json());
-    setTasks(await (await fetch("/api/tasks")).json());
-  };
-
-  useEffect(() => {
-    load();
-    const interval = setInterval(load, 3000); // refresh tiap 3 detik
-    return () => clearInterval(interval);
-  }, []);
-
-  const total = tasks.length;
-  const done = tasks.filter((t: any) => t.status === "DONE").length;
+  const total = tasks?.length ?? 0;
+  const done = tasks?.filter((t: any) => t.status === "DONE").length ?? 0;
   const progress = total ? Math.round((done * 100) / total) : 0;
 
   return (
@@ -41,7 +36,7 @@ const Dashboard = () => {
               Total Proyek
             </div>
             <div className="text-3xl font-bold text-[#00529C] mt-1">
-              {projects.length}
+              {projects?.length}
             </div>
           </div>
 
@@ -51,7 +46,7 @@ const Dashboard = () => {
               Total Tugas
             </div>
             <div className="text-3xl font-bold text-yellow-500 mt-1">
-              {tasks.length}
+              {tasks?.length}
             </div>
           </div>
 
@@ -77,7 +72,7 @@ const Dashboard = () => {
       </div>
 
       {/* Daftar Proyek Terbaru */}
-      {projects.length > 0 && (
+      {projects && projects.length > 0 && (
         <div className="max-w-4xl mx-auto space-y-4">
           <h2 className="text-lg font-semibold text-gray-700 flex items-center gap-2">
             <Pin size={18} className="text-red-500" />
@@ -107,6 +102,6 @@ const Dashboard = () => {
       )}
     </div>
   );
-}
+};
 
-export default withAuth(Dashboard); 
+export default withAuth(Dashboard);

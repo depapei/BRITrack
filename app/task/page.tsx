@@ -148,7 +148,7 @@ const Dashboard = () => {
                     <Calendar className="w-3 h-3" />
                     {t.dueDate || t.due_date} {/* Handle both cases */}
                   </span>
-                  <span className="italic">Proyek: {t.project_name}</span>
+                  <span className="italic">Proyek: {t.project.name}</span>
                 </div>
               </div>
             ))}
@@ -163,6 +163,6 @@ const Dashboard = () => {
       </div>
     </div>
   );
-}
+};
 
-export default withAuth(Dashboard); 
+export default withAuth(Dashboard);

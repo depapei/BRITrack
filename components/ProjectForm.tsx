@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useUserMe, useUsers } from "@/service/userService";
+import React, { useMemo, useState } from "react";
 import { toast } from "react-hot-toast";
 
 interface User {
@@ -16,120 +17,117 @@ export default function ProjectForm({ onCreated }: { onCreated?: () => void }) {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
-  const [users, setUsers] = useState<User[]>([]);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  // const [users, setUsers] = useState<User[]>([]);
+  const { data: users, isLoading: usersLoading } = useUsers();
+  const { data: userInfo } = useUserMe();
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        const [usersRes, meRes] = await Promise.all([
-          fetch("/api/users").then((r) => r.json()),
-          fetch("/api/users/me").then((r) => r.json()),
-        ]);
-
-        if (!mounted) return;
-        if (Array.isArray(usersRes)) setUsers(usersRes);
-        if (meRes && meRes.id) setCurrentUser(meRes);
-      } catch (err) {
-        console.error("Error fetching users/me:", err);
-      }
-    })();
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const currentUser = useMemo(() => {
+    console.log(userInfo);
+    if (userInfo) return userInfo;
+    return { id: 1 };
+  }, [userInfo]);
 
   const toggleSelect = (id: number) => {
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
   };
 
-  const filtered = users.filter((u) => {
-    const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return (u.name || "").toLowerCase().includes(q) || (u.email || "").toLowerCase().includes(q);
-  });
+  const filtered = useMemo(() => {
+    if (users && users.length > 0) {
+      return users.filter((u: User) => {
+        const q = query.trim().toLowerCase();
+        if (!q) return true;
+        return (
+          (u.name || "").toLowerCase().includes(q) ||
+          (u.email || "").toLowerCase().includes(q)
+        );
+      });
+    }
+    return [];
+  }, [users]);
 
   async function handleSubmit(e: React.FormEvent) {
-  e.preventDefault();
-  setError(null);
+    e.preventDefault();
+    setError(null);
 
-  // ✅ Validasi dengan toast
-  if (!name.trim()) {
-    toast.error("Nama proyek wajib diisi");
-    return;
+    // ✅ Validasi dengan toast
+    if (!name.trim()) {
+      toast.error("Nama proyek wajib diisi");
+      return;
+    }
+
+    if (!startDate) {
+      toast.error("Tanggal mulai wajib diisi");
+      return;
+    }
+
+    if (!endDate) {
+      toast.error("Tanggal selesai wajib diisi");
+      return;
+    }
+
+    if (new Date(startDate) > new Date(endDate)) {
+      toast.error("Tanggal mulai tidak boleh setelah tanggal selesai");
+      return;
+    }
+
+    if (selectedIds.length < 2) {
+      toast.error("Minimal 2 PIC harus dipilih");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const payload: any = {
+        name: name.trim(),
+        description: description.trim() || null,
+        startDate,
+        endDate,
+        ownerId: currentUser ? Number(currentUser.id) : undefined,
+        member_ids: selectedIds.map((i) => Number(i)),
+      };
+
+      const res = await fetch("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal membuat project");
+
+      // ✅ Reset form
+      setName("");
+      setDescription("");
+      setStartDate("");
+      setEndDate("");
+      setSelectedIds([]);
+      setQuery("");
+
+      toast.success("Proyek berhasil dibuat!");
+      onCreated?.();
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err.message || "Gagal membuat project");
+    } finally {
+      setLoading(false);
+    }
   }
-
-  if (!startDate) {
-    toast.error("Tanggal mulai wajib diisi");
-    return;
-  }
-
-  if (!endDate) {
-    toast.error("Tanggal selesai wajib diisi");
-    return;
-  }
-
-  if (new Date(startDate) > new Date(endDate)) {
-    toast.error("Tanggal mulai tidak boleh setelah tanggal selesai");
-    return;
-  }
-
-  if (selectedIds.length < 2) {
-    toast.error("Minimal 2 PIC harus dipilih");
-    return;
-  }
-
-  setLoading(true);
-  try {
-    const payload: any = {
-      name: name.trim(),
-      description: description.trim() || null,
-      startDate,
-      endDate,
-      ownerId: currentUser ? Number(currentUser.id) : undefined,
-      member_ids: selectedIds.map((i) => Number(i)),
-    };
-
-    const res = await fetch("/api/projects", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Gagal membuat project");
-
-    // ✅ Reset form
-    setName("");
-    setDescription("");
-    setStartDate("");
-    setEndDate("");
-    setSelectedIds([]);
-    setQuery("");
-
-    toast.success("Proyek berhasil dibuat!");
-    onCreated?.();
-  } catch (err: any) {
-    console.error(err);
-    toast.error(err.message || "Gagal membuat project");
-  } finally {
-    setLoading(false);
-  }
-}
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && <div className="text-sm text-red-600">{error}</div>}
 
       <div>
-        <label className="block text-sm font-medium text-gray-700">Nama Proyek</label>
+        <label className="block text-sm font-medium text-gray-700">
+          Nama Proyek
+        </label>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -139,7 +137,9 @@ export default function ProjectForm({ onCreated }: { onCreated?: () => void }) {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700">Deskripsi (opsional)</label>
+        <label className="block text-sm font-medium text-gray-700">
+          Deskripsi (opsional)
+        </label>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -151,7 +151,9 @@ export default function ProjectForm({ onCreated }: { onCreated?: () => void }) {
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700">Tanggal Mulai</label>
+          <label className="block text-sm font-medium text-gray-700">
+            Tanggal Mulai
+          </label>
           <input
             type="date"
             value={startDate}
@@ -160,7 +162,9 @@ export default function ProjectForm({ onCreated }: { onCreated?: () => void }) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700">Tanggal Selesai</label>
+          <label className="block text-sm font-medium text-gray-700">
+            Tanggal Selesai
+          </label>
           <input
             type="date"
             value={endDate}
@@ -171,7 +175,9 @@ export default function ProjectForm({ onCreated }: { onCreated?: () => void }) {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Assign Members</label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">
+          Assign Members
+        </label>
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -180,11 +186,15 @@ export default function ProjectForm({ onCreated }: { onCreated?: () => void }) {
         />
 
         <div className="max-h-56 overflow-auto rounded-lg border bg-white p-2">
-          {filtered.length === 0 ? (
+          {usersLoading ? (
+            <p className="text-sm text-gray-500 animate-pulse">
+              Memuat user...
+            </p>
+          ) : filtered && filtered.length === 0 ? (
             <p className="text-sm text-gray-500">Tidak ada user</p>
           ) : (
             <ul className="space-y-2">
-              {filtered.map((u) => (
+              {filtered.map((u: User) => (
                 <li key={u.id} className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center font-semibold text-sm text-gray-700">
